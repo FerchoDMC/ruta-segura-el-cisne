@@ -1,0 +1,46 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/nucleo/main_controller.gd" id="1_MainCtrl"]
+[ext_resource type="Script" path="res://scripts/procedural/scenario_generator.gd" id="2_ScenGen"]
+[ext_resource type="PackedScene" path="res://escenas/jugador/JugadorHibrido.tscn" id="3_Player"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/TeleportPortal.tscn" id="4_Portal"]
+[ext_resource type="PackedScene" path="res://escenas/ui/HudBasico.tscn" id="5_Hud"]
+[ext_resource type="Script" path="res://scripts/xr/webxr_manager.gd" id="6_WebXR"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_Andes"]
+sky_top_color = Color(0.24, 0.52, 0.82, 1)
+sky_horizon_color = Color(0.68, 0.82, 0.92, 1)
+ground_bottom_color = Color(0.24, 0.28, 0.20, 1)
+ground_horizon_color = Color(0.54, 0.62, 0.56, 1)
+
+[sub_resource type="Sky" id="Sky_Main"]
+sky_material = SubResource("SkyMat_Andes")
+
+[sub_resource type="Environment" id="Env_Main"]
+background_mode = 2
+sky = SubResource("Sky_Main")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_MainCtrl")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_Main")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 18, 0)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="ScenarioGenerator" type="Node3D" parent="."]
+script = ExtResource("2_ScenGen")
+
+[node name="TeleportPortal" parent="." instance=ExtResource("4_Portal")]
+
+[node name="JugadorHibrido" parent="." instance=ExtResource("3_Player")]
+
+[node name="HudBasico" parent="." instance=ExtResource("5_Hud")]
+
+[node name="WebXRManager" type="Node" parent="."]
+script = ExtResource("6_WebXR")

@@ -1,0 +1,147 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud_basico.gd" id="1_HudScript"]
+
+[node name="HudBasico" type="CanvasLayer"]
+script = ExtResource("1_HudScript")
+
+[node name="PanelSuperior" type="PanelContainer" parent="."]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 450.0
+offset_bottom = 228.0
+
+[node name="VBox" type="VBoxContainer" parent="PanelSuperior"]
+layout_mode = 2
+
+[node name="TituloLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Ruta Segura El Cisne — GPE S8"
+
+[node name="EscenarioLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Escenario: Descanso 1 (e01) | km 2.870"
+
+[node name="DistanciaLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Caminado: 0.0 m | Representado: 0.0 m"
+
+[node name="ResistenciaBar" type="ProgressBar" parent="PanelSuperior/VBox"]
+layout_mode = 2
+value = 100.0
+
+[node name="FpsLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "FPS: 60"
+
+[node name="EstadoLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Inicializando..."
+autowrap_mode = 2
+
+[node name="EntrarRvButton" type="Button" parent="PanelSuperior/VBox"]
+layout_mode = 2
+disabled = true
+text = "Entrar en RV"
+
+[node name="PromptInteraccion" type="Label" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -120.0
+offset_right = 260.0
+offset_bottom = -88.0
+grow_horizontal = 2
+grow_vertical = 0
+horizontal_alignment = 1
+text = "[E] Cruzar portal"
+
+[node name="PanelInventario" type="PanelContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -54.0
+offset_right = -14.0
+offset_bottom = -14.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="InventarioLabel" type="Label" parent="PanelInventario"]
+layout_mode = 2
+text = "Inventario: Botella de agua x1"
+
+[node name="ControlesTactiles" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BtnAdelante" type="Button" parent="ControlesTactiles"]
+offset_left = 72.0
+offset_top = 520.0
+offset_right = 132.0
+offset_bottom = 570.0
+text = "^"
+
+[node name="BtnAtras" type="Button" parent="ControlesTactiles"]
+offset_left = 72.0
+offset_top = 630.0
+offset_right = 132.0
+offset_bottom = 680.0
+text = "v"
+
+[node name="BtnIzq" type="Button" parent="ControlesTactiles"]
+offset_left = 14.0
+offset_top = 575.0
+offset_right = 68.0
+offset_bottom = 625.0
+text = "<"
+
+[node name="BtnDer" type="Button" parent="ControlesTactiles"]
+offset_left = 136.0
+offset_top = 575.0
+offset_right = 190.0
+offset_bottom = 625.0
+text = ">"
+
+[node name="BtnInteractuar" type="Button" parent="ControlesTactiles"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -150.0
+offset_top = -170.0
+offset_right = -20.0
+offset_bottom = -120.0
+text = "Interactuar"
+
+[node name="BtnTeletransporte" type="Button" parent="ControlesTactiles"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -150.0
+offset_top = -112.0
+offset_right = -20.0
+offset_bottom = -62.0
+text = "Teletransporte"
+
+[node name="FadeOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

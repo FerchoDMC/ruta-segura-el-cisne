@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Rock"]
+albedo_color = Color(0.45, 0.44, 0.42, 1)
+roughness = 0.95
+
+[sub_resource type="SphereMesh" id="Mesh_Rock"]
+material = SubResource("Mat_Rock")
+radius = 0.65
+height = 0.95
+radial_segments = 6
+rings = 3
+
+[node name="RocaLowPoly" type="Node3D"]
+
+[node name="Malla" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.15, 0, 0.15, 0, 0.72, 0, -0.15, 0, 0.95, 0, 0.28, 0)
+mesh = SubResource("Mesh_Rock")

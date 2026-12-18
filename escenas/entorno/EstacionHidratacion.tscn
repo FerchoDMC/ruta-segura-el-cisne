@@ -1,0 +1,89 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://escenas/entorno/BotellaAgua.tscn" id="1_Botella"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Post"]
+albedo_color = Color(0.85, 0.87, 0.9, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_RoofH"]
+albedo_color = Color(0.14, 0.56, 0.78, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_Table"]
+albedo_color = Color(0.68, 0.54, 0.36, 1)
+roughness = 0.75
+
+[sub_resource type="BoxMesh" id="Mesh_PostH"]
+material = SubResource("Mat_Post")
+size = Vector3(0.14, 2.5, 0.14)
+
+[sub_resource type="BoxMesh" id="Mesh_RoofH"]
+material = SubResource("Mat_RoofH")
+size = Vector3(3.8, 0.16, 4.2)
+
+[sub_resource type="BoxMesh" id="Mesh_TableTop"]
+material = SubResource("Mat_Table")
+size = Vector3(1.1, 0.1, 2.2)
+
+[sub_resource type="BoxMesh" id="Mesh_TableLeg"]
+material = SubResource("Mat_Post")
+size = Vector3(0.1, 0.75, 0.1)
+
+[node name="EstacionHidratacion" type="Node3D"]
+
+[node name="PosteNO" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.25, -1.7)
+mesh = SubResource("Mesh_PostH")
+
+[node name="PosteNE" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.25, -1.7)
+mesh = SubResource("Mesh_PostH")
+
+[node name="PosteSO" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.25, 1.7)
+mesh = SubResource("Mesh_PostH")
+
+[node name="PosteSE" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.25, 1.7)
+mesh = SubResource("Mesh_PostH")
+
+[node name="Cubierta" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
+mesh = SubResource("Mesh_RoofH")
+
+[node name="Mesa" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+mesh = SubResource("Mesh_TableTop")
+
+[node name="Pata1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.375, -0.9)
+mesh = SubResource("Mesh_TableLeg")
+
+[node name="Pata2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.375, -0.9)
+mesh = SubResource("Mesh_TableLeg")
+
+[node name="Pata3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.375, 0.9)
+mesh = SubResource("Mesh_TableLeg")
+
+[node name="Pata4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.375, 0.9)
+mesh = SubResource("Mesh_TableLeg")
+
+[node name="Botella1" parent="." instance=ExtResource("1_Botella")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.83, -0.45)
+
+[node name="Botella2" parent="." instance=ExtResource("1_Botella")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.83, 0.0)
+
+[node name="Botella3" parent="." instance=ExtResource("1_Botella")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.83, 0.45)
+
+[node name="Letrero3D" type="Label3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.62, 1.8, 0)
+text = "PUNTO 2 - HIDRATACION
+(Simulacion - km 4.48)"
+font_size = 22
+outline_size = 6

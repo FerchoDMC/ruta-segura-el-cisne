@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Trunk"]
+albedo_color = Color(0.36, 0.24, 0.14, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="Mesh_Trunk"]
+material = SubResource("Mat_Trunk")
+top_radius = 0.14
+bottom_radius = 0.22
+height = 1.6
+radial_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_Leaves1"]
+albedo_color = Color(0.18, 0.44, 0.22, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="Mesh_Crown1"]
+material = SubResource("Mat_Leaves1")
+top_radius = 0.05
+bottom_radius = 1.15
+height = 2.1
+radial_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_Leaves2"]
+albedo_color = Color(0.24, 0.54, 0.26, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="Mesh_Crown2"]
+material = SubResource("Mat_Leaves2")
+top_radius = 0.02
+bottom_radius = 0.85
+height = 1.6
+radial_segments = 6
+
+[node name="ArbolLowPoly" type="Node3D"]
+
+[node name="Tronco" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("Mesh_Trunk")
+
+[node name="CopaBase" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("Mesh_Crown1")
+
+[node name="CopaAlta" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+mesh = SubResource("Mesh_Crown2")
