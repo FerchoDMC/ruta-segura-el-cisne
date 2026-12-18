@@ -14,6 +14,7 @@
 | **Suite Python** | `python -m unittest discover -s tests -v` | `0` | `4/4` pruebas `OK` (`0.058 s`). |
 | **Importación Godot** | `Godot_v4.8-stable_win64_console.exe --headless --path . --import --quit` | `0` | Escaneo, registro de 9 `class_name` globales y carga sin errores bloqueantes. |
 | **Suite Godot Fase 1** | `Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_fase1_godot.gd` | `0` | `24/24` aserciones `[PASS]`, `fallos = 0`. |
+| **Exportación Web (monohilo)** | `Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Web" "build/web/index.html"` | `0` | Generados `index.html` (`5,452 B`), `index.js` (`282,807 B`), `index.pck` (`1,841,616 B`), `index.wasm` (`32,012,415 B`) y copiados a `docs/`. |
 
 ---
 
@@ -33,5 +34,5 @@
 ## 3. Pruebas visuales y físicas pendientes (no afirmadas como ejecutadas)
 
 - **Inspección visual interactiva en editor/ventana PC:** Verificar iluminación, encuadre y recorrido manual con `WASD` + ratón + `E` en la ventana gráfica de Godot.
-- **Exportación WebGL 2 y despliegue HTTPS:** Pendiente de instalar plantillas de exportación `4.8.stable` y configurar repositorio remoto GitHub Pages.
+- **Despliegue HTTPS remoto (GitHub Pages):** Pendiente de autorizar repositorio remoto y `git push` de `docs/`.
 - **Prueba física en Meta Quest:** Pendiente de probar en visor real sobre HTTPS (`Entrar en RV`, controladores XR y FPS 3D en sesión `immersive-vr`).
