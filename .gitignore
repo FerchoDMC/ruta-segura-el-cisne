@@ -1,0 +1,19 @@
+# Godot 4
+.godot/
+*.tmp
+*.bak
+export_presets.cfg
+
+# Build outputs (keep .gitkeep)
+build/web/*
+!build/web/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# OS
+Thumbs.db
+.DS_Store

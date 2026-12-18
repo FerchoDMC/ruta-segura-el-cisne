@@ -1,0 +1,25 @@
+{
+  "route_id": "catamayo_loja",
+  "chapter": 1,
+  "route_name": "Catamayo - Loja",
+  "world_scale": 1.0,
+  "walk_before_m": 10,
+  "walk_after_m": 10,
+  "portal_color": "#38BDF8",
+  "events": [
+    {"id": "e00", "nombre": "Inicio", "km": 0, "tipo": "tutorial"},
+    {"id": "e01", "nombre": "Descanso 1", "km": 2.87, "tipo": "descanso"},
+    {"id": "e02", "nombre": "Punto 2", "km": 4.48, "tipo": "hidratacion"},
+    {"id": "e03", "nombre": "Punto 3", "km": 9.63, "tipo": "donacion"},
+    {"id": "e04", "nombre": "Punto 4", "km": 12.82, "tipo": "emergencia"},
+    {"id": "e05", "nombre": "Punto 5", "km": 16.76, "tipo": "hidratacion"},
+    {"id": "e06", "nombre": "Descanso general - misa", "km": 18.62, "tipo": "descanso"},
+    {"id": "e07", "nombre": "Punto 7", "km": 22.34, "tipo": "donacion"},
+    {"id": "e08", "nombre": "Punto descanso", "km": 23.32, "tipo": "descanso"},
+    {"id": "e09", "nombre": "Punto 8", "km": 27.02, "tipo": "emergencia"},
+    {"id": "e10", "nombre": "Punto descanso 2", "km": 28.41, "tipo": "descanso"},
+    {"id": "e11", "nombre": "Punto descanso 3", "km": 31.34, "tipo": "descanso"},
+    {"id": "e12", "nombre": "Punto 9", "km": 31.68, "tipo": "hidratacion"},
+    {"id": "e13", "nombre": "Llegada", "km": 36, "tipo": "meta"}
+  ]
+}
