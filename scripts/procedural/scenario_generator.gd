@@ -4,10 +4,10 @@ extends Node3D
 ## Generador procedural de escenarios basado en datos GPX y events.json.
 ## El relieve lateral es provisional hasta integrar un Modelo Digital de Elevacion (DEM).
 
-const ARBOL_SCENE := preload("res://escenas/entorno/ArbolLowPoly.tscn")
-const ROCA_SCENE := preload("res://escenas/entorno/RocaLowPoly.tscn")
-const ESTACION_DESCANSO_SCENE := preload("res://escenas/entorno/EstacionDescanso.tscn")
-const ESTACION_HIDRATACION_SCENE := preload("res://escenas/entorno/EstacionHidratacion.tscn")
+const ARBOL_SCENE := preload("res://escenas/entorno/arbol_low_poly.tscn")
+const ROCA_SCENE := preload("res://escenas/entorno/roca_low_poly.tscn")
+const ESTACION_DESCANSO_SCENE := preload("res://escenas/entorno/estacion_descanso.tscn")
+const ESTACION_HIDRATACION_SCENE := preload("res://escenas/entorno/estacion_hidratacion.tscn")
 
 @export var generation_seed: int = 20261201
 @export var road_width_m: float = 5.0

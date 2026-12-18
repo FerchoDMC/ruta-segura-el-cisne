@@ -34,9 +34,9 @@ func _init() -> void:
 	await process_frame
 
 	var gen: ScenarioGenerator = main_inst.get_node("ScenarioGenerator")
-	var player: HybridPlayer = main_inst.get_node("JugadorHibrido")
-	var portal: TeleportPortal = main_inst.get_node("TeleportPortal")
-	var hud: HudBasico = main_inst.get_node("HudBasico")
+	var player: HybridPlayer = main_inst.get_node("jugador_hibrido")
+	var portal: TeleportPortal = main_inst.get_node("teleport_portal")
+	var hud: HudBasico = main_inst.get_node("hud_basico")
 	var webxr: WebXRManager = main_inst.get_node("WebXRManager")
 
 	_assert(gen != null and player != null and portal != null and hud != null and webxr != null, "Nodos principales instanciados en Main")

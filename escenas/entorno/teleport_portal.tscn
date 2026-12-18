@@ -12,7 +12,7 @@ radial_segments = 24
 radius = 1.75
 height = 2.4
 
-[node name="TeleportPortal" type="Node3D"]
+[node name="teleport_portal" type="Node3D"]
 script = ExtResource("1_PortalScript")
 
 [node name="CirculoSuelo" type="MeshInstance3D" parent="."]

@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" uid="uid://dsniqyb4wonpr" path="res://scripts/nucleo/main_controller.gd" id="1_MainCtrl"]
 [ext_resource type="Script" uid="uid://bg7dearnv8cq2" path="res://scripts/procedural/scenario_generator.gd" id="2_ScenGen"]
-[ext_resource type="PackedScene" path="res://escenas/jugador/JugadorHibrido.tscn" id="3_Player"]
-[ext_resource type="PackedScene" path="res://escenas/entorno/TeleportPortal.tscn" id="4_Portal"]
-[ext_resource type="PackedScene" path="res://escenas/ui/HudBasico.tscn" id="5_Hud"]
+[ext_resource type="PackedScene" path="res://escenas/jugador/jugador_hibrido.tscn" id="3_Player"]
+[ext_resource type="PackedScene" path="res://escenas/entorno/teleport_portal.tscn" id="4_Portal"]
+[ext_resource type="PackedScene" path="res://escenas/ui/hud_basico.tscn" id="5_Hud"]
 [ext_resource type="Script" uid="uid://dg5i2te72ffiy" path="res://scripts/xr/webxr_manager.gd" id="6_WebXR"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_Andes"]
@@ -36,11 +36,11 @@ shadow_enabled = true
 [node name="ScenarioGenerator" type="Node3D" parent="." unique_id=822536502]
 script = ExtResource("2_ScenGen")
 
-[node name="TeleportPortal" parent="." unique_id=2072578261 instance=ExtResource("4_Portal")]
+[node name="teleport_portal" parent="." unique_id=2072578261 instance=ExtResource("4_Portal")]
 
-[node name="JugadorHibrido" parent="." unique_id=1873494930 instance=ExtResource("3_Player")]
+[node name="jugador_hibrido" parent="." unique_id=1873494930 instance=ExtResource("3_Player")]
 
-[node name="HudBasico" parent="." unique_id=537481199 instance=ExtResource("5_Hud")]
+[node name="hud_basico" parent="." unique_id=537481199 instance=ExtResource("5_Hud")]
 
 [node name="WebXRManager" type="Node" parent="." unique_id=1633065225]
 script = ExtResource("6_WebXR")

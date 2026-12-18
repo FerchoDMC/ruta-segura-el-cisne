@@ -4,9 +4,9 @@ extends Node3D
 ## Orquestador principal de la escena GPE S8 (e01 <-> e02 via lnk_01).
 
 @onready var scenario_generator: ScenarioGenerator = $ScenarioGenerator
-@onready var player: HybridPlayer = $JugadorHibrido
-@onready var portal: TeleportPortal = $TeleportPortal
-@onready var hud: HudBasico = $HudBasico
+@onready var player: HybridPlayer = $jugador_hibrido
+@onready var portal: TeleportPortal = $teleport_portal
+@onready var hud: HudBasico = $hud_basico
 @onready var webxr_manager: WebXRManager = $WebXRManager
 
 @export var debug_physics_enabled: bool = false
@@ -38,6 +38,14 @@ func _ready() -> void:
 
 	webxr_manager.vr_support_checked.connect(_on_vr_support_checked)
 	webxr_manager.vr_session_changed.connect(_on_vr_session_changed)
+
+	# Sincronizar estado inicial de VR (el signal ya pudo haber sido emitido en _ready de WebXRManager)
+	var initial_message: String
+	if webxr_manager.is_vr_supported():
+		initial_message = "WebXR immersive-vr disponible. Pulse 'Entrar en RV'."
+	else:
+		initial_message = "Modo ventana activo (escritorio). WebXR disponible en exportacion Web HTTPS."
+	_on_vr_support_checked(webxr_manager.is_vr_supported(), initial_message)
 
 	await _load_scenario("e01")
 
