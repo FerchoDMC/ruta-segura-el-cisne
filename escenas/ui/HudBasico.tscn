@@ -76,6 +76,14 @@ grow_vertical = 0
 layout_mode = 2
 text = "Inventario: Botella de agua x1"
 
+[node name="DebugPhysicsLabel" type="Label" parent="."]
+visible = false
+offset_left = 14.0
+offset_top = 240.0
+offset_right = 760.0
+offset_bottom = 272.0
+text = "DEBUG FISICA"
+
 [node name="ControlesTactiles" type="Control" parent="."]
 visible = false
 anchors_preset = 15

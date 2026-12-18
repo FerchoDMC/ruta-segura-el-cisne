@@ -17,6 +17,7 @@ signal touch_teleport_pressed
 @onready var vr_button: Button = $PanelSuperior/VBox/EntrarRvButton
 @onready var interact_label: Label = $PromptInteraccion
 @onready var inventory_label: Label = $PanelInventario/InventarioLabel
+@onready var debug_physics_label: Label = $DebugPhysicsLabel
 @onready var fade_rect: ColorRect = $FadeOverlay
 @onready var touch_controls: Control = $ControlesTactiles
 
@@ -66,6 +67,12 @@ func set_vr_status(supported: bool, message: String) -> void:
 func set_interaction_prompt(visible_flag: bool, text_str: String) -> void:
 	interact_label.visible = visible_flag
 	interact_label.text = text_str
+
+
+func set_physics_debug_text(visible_flag: bool, text_str: String) -> void:
+	if debug_physics_label:
+		debug_physics_label.visible = visible_flag
+		debug_physics_label.text = text_str
 
 
 func play_fade_transition(on_midpoint: Callable) -> void:

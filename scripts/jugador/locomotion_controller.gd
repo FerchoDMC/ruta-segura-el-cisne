@@ -19,7 +19,7 @@ func compute_horizontal_velocity(
 	var clamped_input: Vector2 = move_input.limit_length(1.0)
 	var f: Vector3 = Vector3(forward_dir.x, 0.0, forward_dir.z).normalized()
 	var r: Vector3 = Vector3(right_dir.x, 0.0, right_dir.z).normalized()
-	var dir: Vector3 = (r * clamped_input.x - f * clamped_input.y).normalized()
+	var dir: Vector3 = (r * clamped_input.x + f * clamped_input.y).normalized()
 	return dir * base_walk_speed * speed_multiplier
 
 

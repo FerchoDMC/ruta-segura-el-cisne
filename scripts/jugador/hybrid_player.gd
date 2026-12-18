@@ -6,7 +6,9 @@ extends CharacterBody3D
 
 signal interact_requested
 signal teleport_performed(distance_m: float)
+signal fall_recovered(reason: String, recovered_pos: Vector3)
 
+@onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var window_camera: Camera3D = $Camera3D
 @onready var xr_origin: XROrigin3D = $XROrigin3D
 @onready var xr_camera: XRCamera3D = $XROrigin3D/XRCamera3D
@@ -26,7 +28,10 @@ var bounds_max_x: float = 4.5
 var bounds_min_z: float = -10.5
 var bounds_max_z: float = 10.5
 var safe_spawn_pos: Vector3 = Vector3.ZERO
+var last_safe_position: Vector3 = Vector3.ZERO
 var current_slope_pct: float = 0.0
+var locomotion_enabled: bool = false
+var fall_recovery_count: int = 0
 
 var _touch_move: Vector2 = Vector2.ZERO
 var _pitch_rad: float = 0.0
@@ -58,9 +63,28 @@ func set_scenario_bounds(min_x: float, max_x: float, min_z: float, max_z: float,
 	bounds_min_z = min_z
 	bounds_max_z = max_z
 	safe_spawn_pos = spawn_pos
+	last_safe_position = spawn_pos
 	current_slope_pct = slope_pct
 	global_position = spawn_pos
 	velocity = Vector3.ZERO
+
+
+func set_locomotion_enabled(enabled: bool) -> void:
+	locomotion_enabled = enabled
+	if not enabled:
+		velocity = Vector3.ZERO
+
+
+func set_last_safe_position(pos: Vector3) -> void:
+	last_safe_position = pos
+	safe_spawn_pos = pos
+
+
+func get_capsule_bottom_offset() -> float:
+	if collision_shape and collision_shape.shape is CapsuleShape3D:
+		var cap := collision_shape.shape as CapsuleShape3D
+		return collision_shape.position.y - (cap.height * 0.5)
+	return 0.0
 
 
 func set_touch_move_input(vec: Vector2) -> void:
@@ -116,6 +140,9 @@ func _physics_process(delta: float) -> void:
 	if xr_active and fps_label_3d:
 		fps_label_3d.text = "FPS: %d" % Engine.get_frames_per_second()
 
+	if not locomotion_enabled:
+		return
+
 	var move_input: Vector2 = _gather_move_input()
 	var speed_mult: float = player_condition.get_speed_multiplier() if player_condition else 1.0
 
@@ -141,11 +168,20 @@ func _physics_process(delta: float) -> void:
 	global_position.x = clampf(global_position.x, bounds_min_x, bounds_max_x)
 	global_position.z = clampf(global_position.z, bounds_min_z, bounds_max_z)
 
-	# Recuperacion ante caidas fuera del escenario
-	if global_position.y < -15.0:
-		global_position = safe_spawn_pos
+	# Deteccion y recuperacion controlada ante caidas fuera del escenario
+	var fall_limit_y: float = safe_spawn_pos.y - 12.0
+	if global_position.y < fall_limit_y:
+		var reason := "Caida fuera de limites (y=%.2f < %.2f)" % [global_position.y, fall_limit_y]
+		push_warning("HybridPlayer: recuperacion automatica - %s" % reason)
+		var recover_target: Vector3 = last_safe_position if last_safe_position.y >= fall_limit_y + 2.0 else safe_spawn_pos
+		global_position = recover_target
 		velocity = Vector3.ZERO
+		fall_recovery_count += 1
+		fall_recovered.emit(reason, recover_target)
 		return
+
+	if is_on_floor() and global_position.y >= fall_limit_y + 2.0:
+		last_safe_position = global_position
 
 	var cur_xz := Vector2(global_position.x, global_position.z)
 	var step_meters: float = prev_xz.distance_to(cur_xz)

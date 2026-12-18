@@ -9,10 +9,14 @@ extends Node3D
 @onready var hud: HudBasico = $HudBasico
 @onready var webxr_manager: WebXRManager = $WebXRManager
 
+@export var debug_physics_enabled: bool = false
+
 var route_repo := RouteRepository.new()
 var player_condition := PlayerCondition.new()
+var safe_spawn_resolver := SafeSpawnResolver.new()
 var current_scenario_dict: Dictionary = {}
 var current_link_dict: Dictionary = {}
+var last_spawn_resolution: Dictionary = {}
 var _transition_in_progress: bool = false
 
 
@@ -35,7 +39,7 @@ func _ready() -> void:
 	webxr_manager.vr_support_checked.connect(_on_vr_support_checked)
 	webxr_manager.vr_session_changed.connect(_on_vr_session_changed)
 
-	_load_scenario("e01")
+	await _load_scenario("e01")
 
 
 func _load_scenario(scenario_id: String) -> void:
@@ -71,6 +75,15 @@ func _load_scenario(scenario_id: String) -> void:
 		portal.set_locked(true)
 		hud.set_interaction_prompt(false, "")
 
+	last_spawn_resolution = await safe_spawn_resolver.resolve_and_place(
+		get_tree(), player, scenario_generator.spawn_local_pos
+	)
+	if not bool(last_spawn_resolution.get("ok", false)):
+		hud.set_vr_status(
+			webxr_manager.is_vr_supported(),
+			"Error de colision/spawn en %s: %s" % [scenario_id, str(last_spawn_resolution.get("reason", "desconocido"))]
+		)
+
 	_on_condition_changed()
 
 
@@ -94,11 +107,37 @@ func _on_portal_activated(_link_id: String, target_scenario_id: String) -> void:
 	var target_sc: Dictionary = route_repo.get_scenario(target_scenario_id)
 	var target_km: float = float(target_sc.get("gpx", {}).get("route_dist_m", 4486.411)) / 1000.0
 
+	player.set_locomotion_enabled(false)
 	hud.play_fade_transition(func():
-		player_condition.apply_portal_transition(target_scenario_id, target_km, omitted_m)
-		_load_scenario(target_scenario_id)
-		_transition_in_progress = false
+		_complete_portal_transition(target_scenario_id, target_km, omitted_m)
 	)
+
+
+func _complete_portal_transition(target_scenario_id: String, target_km: float, omitted_m: float) -> void:
+	player_condition.apply_portal_transition(target_scenario_id, target_km, omitted_m)
+	await _load_scenario(target_scenario_id)
+	_transition_in_progress = false
+
+
+func _process(_delta: float) -> void:
+	if debug_physics_enabled and player:
+		var hit_pt: Variant = last_spawn_resolution.get("hit_point", Vector3.ZERO)
+		var txt := "DEBUG FISICA [F3] | Pos: (%.2f, %.2f, %.2f) | Vy: %.2f | Floor: %s | Hit: %s" % [
+			player.global_position.x,
+			player.global_position.y,
+			player.global_position.z,
+			player.velocity.y,
+			str(player.is_on_floor()),
+			str(hit_pt)
+		]
+		hud.set_physics_debug_text(true, txt)
+	elif hud:
+		hud.set_physics_debug_text(false, "")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+		debug_physics_enabled = not debug_physics_enabled
 
 
 func _on_portal_proximity_changed(in_range: bool, prompt_text: String) -> void:

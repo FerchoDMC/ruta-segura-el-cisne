@@ -90,6 +90,8 @@ func _build_road_and_terrain(
 		var along: float = -visual_before + float(i) * road_step_m
 		along = minf(along, visual_after)
 		var cur_z: float = -along
+		if absf(cur_z - prev_z) < 0.001:
+			continue
 		var cur_y: float = _sample_rel_y(repo, anchor_dist_m, anchor_ele_m, along)
 
 		# Carretera asfaltada
@@ -275,14 +277,16 @@ func _place_distant_mountains(rng: RandomNumberGenerator, tipo: String) -> void:
 
 
 func _add_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	# Winding horario (CW) visto desde +Y para front-face y normales hacia arriba (+Y) en Godot 4
 	st.add_vertex(a)
-	st.add_vertex(b)
-	st.add_vertex(c)
-	st.add_vertex(a)
-	st.add_vertex(c)
 	st.add_vertex(d)
+	st.add_vertex(c)
+	st.add_vertex(a)
+	st.add_vertex(c)
+	st.add_vertex(b)
 
 
 func _clear_children() -> void:
 	for child in get_children():
+		remove_child(child)
 		child.queue_free()
