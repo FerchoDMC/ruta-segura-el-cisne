@@ -1,4 +1,6 @@
-# Ruta Segura El Cisne — Prototipo GPE S8 (v0.2.0)
+# Ruta Segura El Cisne — Prototipo GPE S8 (v0.2.0 estable · Fase 3 `v0.3.0-dev` en revisión)
+
+> La rama `feature/v0.3.0-survival-inventory` agrega inventario, objetos y supervivencia en modo revisión local. La publicación estable en `docs/` continúa siendo `v0.2.0`; Fase 3 no se ha fusionado a `main` ni publicado.
 
 Simulador inmersivo single-player de peregrinación inspirado en las mecánicas de resistencia y supervivencia de PEAK, basado en datos geográficos reales del tramo Catamayo–Loja (`catamayo-loja.gpx`).
 
@@ -16,10 +18,12 @@ Simulador inmersivo single-player de peregrinación inspirado en las mecánicas 
 - `scripts/` — Lógica modular separada en `simulacion/`, `geoespacial/`, `procedural/`, `jugador/`, `entorno/`, `ui/`, `xr/` y `nucleo/`.
 - `geodata/` — GPX original inmutable (`raw/`), configuración de eventos (`config/events.json`) y JSONs procesados (`processed/`).
 - `tools/` — Procesadores reproducibles en Python ([process_gpx.py](tools/process_gpx.py), [build_scenarios.py](tools/build_scenarios.py)).
-- `tests/` — Pruebas unitarias Python ([test_process_gpx.py](tests/test_process_gpx.py)) y pruebas automatizadas Godot ([test_fase1_godot.gd](tests/test_fase1_godot.gd), [test_fisica_hotfix11.gd](tests/test_fisica_hotfix11.gd)).
-- `documentacion/` — Diagnóstico, análisis GPX, arquitectura, plan GPE S8, matriz de requisitos y reportes de Fase 1 y Hotfix 1.1.
-- `docs/` — Exportación Web lista para GitHub Pages (generada con `make export-web`).
+- `tests/` — Pruebas unitarias Python ([test_process_gpx.py](tests/test_process_gpx.py)) y pruebas automatizadas Godot ([test_fase1_godot.gd](tests/test_fase1_godot.gd), [test_fisica_hotfix11.gd](tests/test_fisica_hotfix11.gd), [test_fase3_inventario.gd](tests/test_fase3_inventario.gd), [test_fase3_supervivencia.gd](tests/test_fase3_supervivencia.gd), [test_fase3_integracion.gd](tests/test_fase3_integracion.gd)).
+- `recursos/objetos/`, `escenas/objetos/`, `scripts/inventario/`, `scripts/interaccion/` — Catálogo de objetos de Fase 3, iconos SVG, modelos low-poly, inventario y detección contextual.
+- `documentacion/` — Diagnóstico, análisis GPX, arquitectura, plan GPE S8, matriz de requisitos, reportes de Fase 1 y Hotfix 1.1, y documentación de Fase 3 (`10`–`13`).
+- `docs/` — Exportación Web estable `v0.2.0` lista para GitHub Pages (no modificada por Fase 3).
 - `build/web/` — Directorio de exportación de trabajo (ignorado por git).
+- `build/review-v0.3.0/` — Build local Web Debug monohilo de revisión de Fase 3 (ignorado por git).
 
 ---
 
@@ -44,15 +48,20 @@ Simulador inmersivo single-player de peregrinación inspirado en las mecánicas 
 | Girar izquierda | `A` / Flecha izquierda |
 | Girar derecha | `D` / Flecha derecha |
 | Capturar/liberar ratón | Clic izquierdo / `Esc` |
-| Interactuar / Cruzar portal | `E` |
+| Interactuar / Cruzar portal / Descanso / Recoger | `E` |
+| Abrir / cerrar inventario | `I` |
+| Seleccionar espacio de inventario | `1`–`6` |
+| Consumir objeto seleccionado | `F` |
+| Soltar objeto seleccionado | `G` |
 | Teletransporte (avance rápido) | `T` |
 | Depuración física (FPS, posición, colisiones) | `F3` |
 
 ### Móvil / Táctil (Modo Ventana)
 
 - **Joystick virtual** (esquina inferior izquierda): movimiento.
-- **Botón "Interactuar"**: cruzar portal / interacción contextual.
+- **Botón "Interactuar"**: cruzar portal / estación / recoger objeto contextual.
 - **Botón "Teletransporte"**: avance rápido hacia adelante.
+- **Controles de Fase 3**: botones táctiles de mochila (abrir/cerrar), espacios `1–6`, consumir y soltar.
 - Controles solo visibles si `DisplayServer.is_touchscreen_available()`.
 
 ### Meta Quest (WebXR inmersivo)
@@ -61,9 +70,15 @@ Simulador inmersivo single-player de peregrinación inspirado en las mecánicas 
 | -------- | --------- |
 | Moverse | Joystick izquierdo (thumbstick) |
 | Girar | Joystick derecho (eje X) / rotación física |
-| Interactuar / Cruzar portal | Gatillo derecho (`trigger_click`) o botón A (`ax_button`) |
-| Teletransporte | Botón B / Y (`by_button`) con cooldown 0.35 s |
+| Interactuar / Cruzar portal / Descanso / Recoger | Gatillo derecho (`trigger_click`) o botón A (`ax_button`) |
+| Consumir objeto seleccionado | Gatillo izquierdo (`trigger_click`) |
+| Soltar objeto seleccionado | Grip izquierdo (`grip_click`) |
+| Ciclar espacio ocupado | Botón B/Y izquierdo (`by_button`) |
+| Abrir / cerrar panel de supervivencia XR | Botón A/X izquierdo (`ax_button`) |
+| Teletransporte intraescenario | Botón B/Y derecho (`by_button`) con cooldown 0.35 s |
 | FPS en RV | `Label3D` anclado a la cámara XR (esquina superior izquierda) |
+
+> El panel XR de supervivencia es un nodo 3D independiente que se abre bajo demanda delante de `XRCamera3D` y queda anclado al mundo; no modifica la rotación de la cámara. Los nombres de botones XR son el mapeo previsto del prototipo y **no han sido validados en Meta Quest físico**.
 
 ---
 
@@ -90,9 +105,18 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/tes
 
 # Suite Hotfix 1.1 – Física multiframe (24 pruebas)
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_fisica_hotfix11.gd
+
+# Fase 3 — Inventario (110 pruebas)
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_fase3_inventario.gd
+
+# Fase 3 — Supervivencia (58 pruebas)
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_fase3_supervivencia.gd
+
+# Fase 3 — Integración en escena principal (182 pruebas)
+Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_fase3_integracion.gd
 ```
 
-Ambas suites deben terminar con **fallos = 0**.
+Todas las suites deben terminar con **fallos = 0**. Resultados locales de Fase 3 registrados en [`documentacion/13_validacion_fase3.md`](documentacion/13_validacion_fase3.md).
 
 ### 3. Ejecución interactiva
 
@@ -127,7 +151,15 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Web" "
 Copy-Item -Path "build/web/*" -Destination "docs/" -Force
 ```
 
-> `docs/` es el directorio que GitHub Pages sirve (configurar en Settings → Pages → Branch: `main` / Folder: `/docs`).
+> `docs/` es el directorio que GitHub Pages sirve (configurar en Settings → Pages → Branch: `main` / Folder: `/docs`). Esta copia **no** se realizó en Fase 3: `docs/` conserva la publicación estable.
+
+### Build local de revisión Fase 3
+
+```powershell
+Godot_v4.8-stable_win64_console.exe --headless --path . --export-debug "Web" "build/review-v0.3.0/index.html"
+```
+
+Salida real de la revisión: código `0` en `5.73 s` (Web Debug monohilo). El directorio `build/review-v0.3.0/` está ignorado por Git.
 
 ---
 
@@ -209,20 +241,19 @@ git push origin main
 
 ## Estado actual
 
-- **Versión**: `v0.2.0` (candidata GPE S8)
-- **Commits recientes**:
-  - `0a88cc8` v0.2.2-hotfix: restaurar ScenarioGenerator como hijo directo de Main
-  - `e570475` v0.2.1-hotfix: corrección winding mallas, SafeSpawnResolver, protección caídas, pruebas físicas
-- **Pruebas**: Todas pasan (Python 4/4, Godot Fase 1 24/24, Hotfix 1.1 24/24).
-- **Exportación Web Debug/Release**: Generada y copiada a `docs/`.
-- **Servidor local HTTP**: Verificado (200 OK en `index.html` y `index.pck`).
-- **GitHub Pages**: Preparado, pendiente autorización de push remoto.
+- **Versión en rama de revisión:** `v0.3.0-dev` (`feature/v0.3.0-survival-inventory`, sin fusionar ni publicar)
+- **Publicación estable:** `v0.2.0` en `docs/` (sin modificar en Fase 3)
+- **Fase 3:** catálogo de 7 objetos, inventario de 6 espacios / `8.0 kg`, indicadores de supervivencia `0–100`, descanso explícito, interacción contextual, estación `e02` con 11 suministros, HUD 2D/táctil y panel XR bajo demanda.
+- **Pruebas Fase 3:** Python 4/4, Fase 1 24/24, Física Hotfix 1.1 24/24, Inventario 110/110, Supervivencia 58/58, Integración 182/182; `SCRIPT ERROR = 0`.
+- **Build local de revisión:** `build/review-v0.3.0/` (Web Debug monohilo, salida `0`, 5.73 s).
+- **Documentación Fase 3:** [`10_plan_fase3.md`](documentacion/10_plan_fase3.md), [`11_sistema_inventario.md`](documentacion/11_sistema_inventario.md), [`12_sistema_supervivencia.md`](documentacion/12_sistema_supervivencia.md), [`13_validacion_fase3.md`](documentacion/13_validacion_fase3.md) y [`CHANGELOG.md`](CHANGELOG.md).
+- **Pendiente / no afirmado:** validación visual con `F5`, prueba en navegador real, dispositivo táctil físico y Meta Quest físico; fusión a `main`, publicación en GitHub Pages y etiquetado de release requieren autorización posterior.
 
 ---
 
 ## Próximos pasos (tras autorización)
 
-1. `git push origin main` → GitHub Pages despliega automáticamente.
-2. Probar en **Meta Quest** (navegador → URL HTTPS → "Entrar en RV").
-3. Confirmar: HUD 3D visible, movimiento joysticks, portal e01→e02, FPS estable.
-4. Etiquetar release: `git tag v0.2.0-gpe-s8 && git push origin v0.2.0-gpe-s8`.
+1. Revisar la rama `feature/v0.3.0-survival-inventory`, el build local `build/review-v0.3.0/` y ejecutar validación interactiva.
+2. Validar controles en dispositivo táctil y WebXR en **Meta Quest** real.
+3. Si se aprueba, fusionar a `main`; después exportar Release, copiar a `docs/` y hacer push para GitHub Pages.
+4. Etiquetar release: `git tag v0.3.0 && git push origin v0.3.0`.
