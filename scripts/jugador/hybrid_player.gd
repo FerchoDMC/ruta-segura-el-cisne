@@ -5,6 +5,10 @@ extends CharacterBody3D
 ## Nunca modifica artificialmente la orientacion de XRCamera3D.
 
 signal interact_requested
+signal consume_requested
+signal drop_requested
+signal xr_panel_toggle_requested
+signal xr_slot_cycle_requested
 signal teleport_performed(distance_m: float)
 signal fall_recovered(reason: String, recovered_pos: Vector3)
 
@@ -40,8 +44,10 @@ var _xr_teleport_cooldown: float = 0.0
 
 func _ready() -> void:
 	set_xr_mode(false)
+	if left_controller:
+		left_controller.button_pressed.connect(_on_xr_button_pressed.bind("left"))
 	if right_controller:
-		right_controller.button_pressed.connect(_on_xr_button_pressed)
+		right_controller.button_pressed.connect(_on_xr_button_pressed.bind("right"))
 
 
 func set_xr_mode(enabled: bool) -> void:
@@ -101,6 +107,8 @@ func add_touch_look_delta(delta_px: Vector2) -> void:
 
 
 func request_teleport() -> void:
+	if player_condition and player_condition.is_resting:
+		player_condition.stop_resting()
 	var forward_dir: Vector3 = _get_active_forward()
 	var target: Vector3 = locomotion.compute_teleport_target(
 		global_position, forward_dir, bounds_min_x, bounds_max_x, bounds_min_z, bounds_max_z
@@ -144,6 +152,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var move_input: Vector2 = _gather_move_input()
+	if player_condition and player_condition.is_resting:
+		move_input = Vector2.ZERO
 	var speed_mult: float = player_condition.get_speed_multiplier() if player_condition else 1.0
 
 	var active_basis: Basis = xr_camera.global_transform.basis if (xr_active and xr_camera) else global_transform.basis
@@ -189,6 +199,10 @@ func _physics_process(delta: float) -> void:
 		player_condition.apply_locomotion_step(step_meters, current_slope_pct, delta)
 
 
+func has_movement_input() -> bool:
+	return _gather_move_input().length_squared() > 0.04
+
+
 func _gather_move_input() -> Vector2:
 	var kb := Vector2(
 		Input.get_axis("move_left", "move_right"),
@@ -207,11 +221,23 @@ func _get_active_forward() -> Vector3:
 	return -global_transform.basis.z
 
 
-func _on_xr_button_pressed(action_name: String) -> void:
+func _on_xr_button_pressed(action_name: String, hand: String) -> void:
 	if not xr_active:
 		return
-	if action_name == "trigger_click" or action_name == "ax_button":
-		interact_requested.emit()
-	elif action_name == "by_button" and _xr_teleport_cooldown <= 0.0:
-		_xr_teleport_cooldown = 0.35
-		request_teleport()
+	if hand == "right":
+		# Bindings existentes del controlador derecho.
+		if action_name == "trigger_click" or action_name == "ax_button":
+			interact_requested.emit()
+		elif action_name == "by_button" and _xr_teleport_cooldown <= 0.0:
+			_xr_teleport_cooldown = 0.35
+			request_teleport()
+	elif hand == "left":
+		# Acciones de supervivencia en el controlador izquierdo, sin colisionar con las del derecho.
+		if action_name == "trigger_click":
+			consume_requested.emit()
+		elif action_name == "ax_button":
+			xr_panel_toggle_requested.emit()
+		elif action_name == "by_button":
+			xr_slot_cycle_requested.emit()
+		elif action_name == "grip_click":
+			drop_requested.emit()

@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://escenas/entorno/botella_agua.tscn" id="1_Botella"]
+[ext_resource type="Script" path="res://scripts/interaccion/world_item.gd" id="1_WorldItem"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_Post"]
 albedo_color = Color(0.85, 0.87, 0.9, 1)
@@ -72,14 +72,84 @@ mesh = SubResource("Mesh_TableLeg")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.375, 0.9)
 mesh = SubResource("Mesh_TableLeg")
 
-[node name="Botella1" parent="." instance=ExtResource("1_Botella")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.83, -0.45)
+[node name="Suministros" type="Node3D" parent="."]
 
-[node name="Botella2" parent="." instance=ExtResource("1_Botella")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.83, 0.0)
+[node name="Suministro_Kit_01" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.84, -0.86)
+script = ExtResource("1_WorldItem")
+item_id = "kit_suministros"
+pickup_uid = "e02_kit_01"
+scenario_id = "e02"
 
-[node name="Botella3" parent="." instance=ExtResource("1_Botella")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.83, 0.45)
+[node name="Suministro_Kit_02" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.84, -0.86)
+script = ExtResource("1_WorldItem")
+item_id = "kit_suministros"
+pickup_uid = "e02_kit_02"
+scenario_id = "e02"
+
+[node name="Suministro_AguaGrande_01" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.84, -0.53)
+script = ExtResource("1_WorldItem")
+item_id = "agua_grande"
+pickup_uid = "e02_agua_grande_01"
+scenario_id = "e02"
+
+[node name="Suministro_AguaGrande_02" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.84, -0.53)
+script = ExtResource("1_WorldItem")
+item_id = "agua_grande"
+pickup_uid = "e02_agua_grande_02"
+scenario_id = "e02"
+
+[node name="Suministro_Agua_01" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.84, -0.2)
+script = ExtResource("1_WorldItem")
+item_id = "agua"
+pickup_uid = "e02_agua_01"
+scenario_id = "e02"
+
+[node name="Suministro_Agua_02" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.84, -0.2)
+script = ExtResource("1_WorldItem")
+item_id = "agua"
+pickup_uid = "e02_agua_02"
+scenario_id = "e02"
+
+[node name="Suministro_Manzana_01" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.84, 0.12)
+script = ExtResource("1_WorldItem")
+item_id = "manzana"
+pickup_uid = "e02_manzana_01"
+scenario_id = "e02"
+
+[node name="Suministro_Manzana_02" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.84, 0.12)
+script = ExtResource("1_WorldItem")
+item_id = "manzana"
+pickup_uid = "e02_manzana_02"
+scenario_id = "e02"
+
+[node name="Suministro_Sandwich_01" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.84, 0.44)
+script = ExtResource("1_WorldItem")
+item_id = "sandwich"
+pickup_uid = "e02_sandwich_01"
+scenario_id = "e02"
+
+[node name="Suministro_Sandwich_02" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.84, 0.44)
+script = ExtResource("1_WorldItem")
+item_id = "sandwich"
+pickup_uid = "e02_sandwich_02"
+scenario_id = "e02"
+
+[node name="Suministro_Isotonica_01" type="Area3D" parent="Suministros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.8)
+script = ExtResource("1_WorldItem")
+item_id = "bebida_isotonica"
+pickup_uid = "e02_isotonic_01"
+scenario_id = "e02"
 
 [node name="Letrero3D" type="Label3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.62, 1.8, 0)

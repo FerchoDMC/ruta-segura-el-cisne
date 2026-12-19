@@ -21,9 +21,30 @@ var _locked: bool = false
 
 
 func _ready() -> void:
+	add_to_group("interactables")
 	area.body_entered.connect(_on_body_entered)
 	area.body_exited.connect(_on_body_exited)
 	_apply_visuals()
+
+
+func can_interact() -> bool:
+	return visible and not _locked and _player_inside and not is_queued_for_deletion()
+
+
+func get_interaction_point() -> Vector3:
+	return global_position + Vector3.UP * 1.0
+
+
+func get_interaction_priority() -> int:
+	return 0
+
+
+func get_interaction_prompt() -> String:
+	return "[E] Cruzar portal hacia %s (%.0f m representados)" % [target_name, represented_distance_m]
+
+
+func get_interaction_key() -> String:
+	return "portal_" + link_id
 
 
 func configure_from_link(link_dict: Dictionary) -> void:
