@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventario/item_definition.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://recursos/objetos/iconos/agua_grande.svg" id="2_icon"]
+[ext_resource type="PackedScene" path="res://escenas/objetos/modelo_agua_grande.tscn" id="3_model"]
+
+[resource]
+script = ExtResource("1_script")
+item_id = "agua_grande"
+display_name = "Botella de agua grande"
+description = "Botella de 1.5 litros. Aporta mucha hidratacion, pero pesa mas."
+category = "bebida"
+unit_weight_kg = 1.5
+icon = ExtResource("2_icon")
+model_scene = ExtResource("3_model")
+hydration_delta = 60.0
+energy_delta = 0.0
+consumable = true
+droppable = true

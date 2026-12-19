@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Isotonica"]
+albedo_color = Color(0.95, 0.44, 0.09, 1)
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Mat_Banda"]
+albedo_color = Color(0.92, 0.98, 1, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_TaponIso"]
+albedo_color = Color(0.15, 0.55, 0.85, 1)
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="Mesh_CuerpoIso"]
+material = SubResource("Mat_Isotonica")
+top_radius = 0.05
+bottom_radius = 0.055
+height = 0.25
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh_BandaIso"]
+material = SubResource("Mat_Banda")
+top_radius = 0.052
+bottom_radius = 0.054
+height = 0.09
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh_TaponIso"]
+material = SubResource("Mat_TaponIso")
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.05
+radial_segments = 8
+
+[node name="ModeloBebidaIsotonica" type="Node3D"]
+
+[node name="Cuerpo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("Mesh_CuerpoIso")
+
+[node name="Banda" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("Mesh_BandaIso")
+
+[node name="Tapon" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("Mesh_TaponIso")

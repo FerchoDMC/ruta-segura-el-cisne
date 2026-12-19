@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Manzana"]
+albedo_color = Color(0.86, 0.16, 0.14, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_Tallo"]
+albedo_color = Color(0.34, 0.21, 0.1, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_Hoja"]
+albedo_color = Color(0.22, 0.62, 0.2, 1)
+roughness = 0.7
+
+[sub_resource type="SphereMesh" id="Mesh_Fruto"]
+material = SubResource("Mat_Manzana")
+radius = 0.085
+height = 0.16
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="Mesh_Tallo"]
+material = SubResource("Mat_Tallo")
+top_radius = 0.008
+bottom_radius = 0.01
+height = 0.06
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="Mesh_Hoja"]
+material = SubResource("Mat_Hoja")
+size = Vector3(0.07, 0.012, 0.035)
+
+[node name="ModeloManzana" type="Node3D"]
+
+[node name="Fruto" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("Mesh_Fruto")
+
+[node name="Tallo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+mesh = SubResource("Mesh_Tallo")
+
+[node name="Hoja" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.035, 0.195, 0)
+mesh = SubResource("Mesh_Hoja")

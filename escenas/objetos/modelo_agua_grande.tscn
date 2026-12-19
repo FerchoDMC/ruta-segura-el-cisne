@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_AguaGrande"]
+albedo_color = Color(0.12, 0.62, 0.9, 1)
+roughness = 0.28
+
+[sub_resource type="StandardMaterial3D" id="Mat_Etiqueta"]
+albedo_color = Color(0.9, 0.97, 1, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Tapon"]
+albedo_color = Color(0.95, 0.97, 0.99, 1)
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="Mesh_Cuerpo"]
+material = SubResource("Mat_AguaGrande")
+top_radius = 0.064
+bottom_radius = 0.07
+height = 0.34
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh_Etiqueta"]
+material = SubResource("Mat_Etiqueta")
+top_radius = 0.066
+bottom_radius = 0.068
+height = 0.11
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh_Tapon"]
+material = SubResource("Mat_Tapon")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.05
+radial_segments = 8
+
+[node name="ModeloAguaGrande" type="Node3D"]
+
+[node name="Cuerpo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+mesh = SubResource("Mesh_Cuerpo")
+
+[node name="Etiqueta" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+mesh = SubResource("Mesh_Etiqueta")
+
+[node name="Tapon" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.365, 0)
+mesh = SubResource("Mesh_Tapon")

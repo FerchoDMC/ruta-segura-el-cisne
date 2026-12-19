@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemCatalog" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventario/item_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://scripts/inventario/item_definition.gd" id="2_definition"]
+[ext_resource type="Resource" path="res://recursos/objetos/agua.tres" id="3_agua"]
+[ext_resource type="Resource" path="res://recursos/objetos/manzana.tres" id="4_manzana"]
+[ext_resource type="Resource" path="res://recursos/objetos/sandwich.tres" id="5_sandwich"]
+[ext_resource type="Resource" path="res://recursos/objetos/bebida_isotonica.tres" id="6_isotonic"]
+[ext_resource type="Resource" path="res://recursos/objetos/botiquin.tres" id="7_botiquin"]
+[ext_resource type="Resource" path="res://recursos/objetos/agua_grande.tres" id="8_agua_grande"]
+[ext_resource type="Resource" path="res://recursos/objetos/kit_suministros.tres" id="9_kit"]
+
+[resource]
+script = ExtResource("1_catalog")
+items = Array[ExtResource("2_definition")]([ExtResource("3_agua"), ExtResource("4_manzana"), ExtResource("5_sandwich"), ExtResource("6_isotonic"), ExtResource("7_botiquin"), ExtResource("8_agua_grande"), ExtResource("9_kit")])
