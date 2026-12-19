@@ -16,7 +16,7 @@ layout_mode = 2
 
 [node name="TituloLabel" type="Label" parent="PanelSuperior/VBox"]
 layout_mode = 2
-text = "Ruta Segura El Cisne — GPE S8"
+text = "Ruta Segura El Cisne — GPE S8  v0.2.1"
 
 [node name="EscenarioLabel" type="Label" parent="PanelSuperior/VBox"]
 layout_mode = 2
