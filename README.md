@@ -3,6 +3,8 @@
 Simulador inmersivo single-player de peregrinación inspirado en las mecánicas de resistencia y supervivencia de PEAK, basado en datos geográficos reales del tramo Catamayo–Loja (`catamayo-loja.gpx`).
 
 - **Responsable técnico:** Fernando Castillo Arrobo
+- **Revisor e Integrador:** Jhandry Jaramillo
+- **Documentador y presentador:** Gabriel Sarango
 - **Motor:** Godot `4.8.stable` (`GDScript`, renderizador `Compatibility`)
 - **Plataformas objetivo:** Modo Ventana (PC / Móvil táctil) y WebXR (Meta Quest vía HTTPS en GitHub Pages)
 
@@ -34,8 +36,9 @@ Simulador inmersivo single-player de peregrinación inspirado en las mecánicas 
 ## Controles
 
 ### PC (Modo Ventana)
+
 | Acción | Tecla / Botón |
-|--------|--------------|
+| -------- | -------------- |
 | Avanzar | `W` / Flecha arriba |
 | Retroceder | `S` / Flecha abajo |
 | Girar izquierda | `A` / Flecha izquierda |
@@ -46,14 +49,16 @@ Simulador inmersivo single-player de peregrinación inspirado en las mecánicas 
 | Depuración física (FPS, posición, colisiones) | `F3` |
 
 ### Móvil / Táctil (Modo Ventana)
+
 - **Joystick virtual** (esquina inferior izquierda): movimiento.
 - **Botón "Interactuar"**: cruzar portal / interacción contextual.
 - **Botón "Teletransporte"**: avance rápido hacia adelante.
 - Controles solo visibles si `DisplayServer.is_touchscreen_available()`.
 
 ### Meta Quest (WebXR inmersivo)
+
 | Acción | Control |
-|--------|---------|
+| -------- | --------- |
 | Moverse | Joystick izquierdo (thumbstick) |
 | Girar | Joystick derecho (eje X) / rotación física |
 | Interactuar / Cruzar portal | Gatillo derecho (`trigger_click`) o botón A (`ax_button`) |
@@ -65,14 +70,17 @@ Simulador inmersivo single-player de peregrinación inspirado en las mecánicas 
 ## Ejecución y pruebas locales
 
 ### 1. Procesamiento geoespacial (Python 3.11+)
+
 ```powershell
 py tools/process_gpx.py
 py tools/build_scenarios.py
 py -m unittest discover -s tests -v
 ```
+
 Genera/actualiza `geodata/processed/*.json` y `geodata/config/events.json`.
 
 ### 2. Pruebas automatizadas en Godot 4.8
+
 ```powershell
 # Importar proyecto
 Godot_v4.8-stable_win64_console.exe --headless --path . --import --quit
@@ -83,9 +91,11 @@ Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/tes
 # Suite Hotfix 1.1 – Física multiframe (24 pruebas)
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_fisica_hotfix11.gd
 ```
+
 Ambas suites deben terminar con **fallos = 0**.
 
 ### 3. Ejecución interactiva
+
 Abrir `project.godot` con Godot 4.8 y pulsar **F5** (`res://escenas/main.tscn`).
 
 ---
@@ -93,25 +103,30 @@ Abrir `project.godot` con Godot 4.8 y pulsar **F5** (`res://escenas/main.tscn`).
 ## Exportación Web (Debug / Release)
 
 ### Perfil de exportación configurado
+
 - **Preset**: `Web` (ver `export_presets.cfg`)
 - **Motor**: Compatibility, monohilo, sin extensiones WebGL 2 opcionales.
 - **Archivos excluidos**: `geodata/raw/*`, `tools/*`, `tests/*`, `documentacion/*`, `docs/*`, `build/*`.
 - **JSONs incluidos en el .pck**: `geodata/config/events.json`, `geodata/processed/*.json` (route, waypoints, elevation_profile, segments, scenarios).
 
 ### Generar exportación Debug (monohilo)
+
 ```powershell
 Godot_v4.8-stable_win64_console.exe --headless --path . --export-debug "Web" "build/web/index.html"
 ```
 
 ### Generar exportación Release (monohilo)
+
 ```powershell
 Godot_v4.8-stable_win64_console.exe --headless --path . --export-release "Web" "build/web/index.html"
 ```
 
 ### Copiar a `docs/` para GitHub Pages
+
 ```powershell
 Copy-Item -Path "build/web/*" -Destination "docs/" -Force
 ```
+
 > `docs/` es el directorio que GitHub Pages sirve (configurar en Settings → Pages → Branch: `main` / Folder: `/docs`).
 
 ---
@@ -122,7 +137,9 @@ Copy-Item -Path "build/web/*" -Destination "docs/" -Force
 cd docs
 python -m http.server 8080
 ```
+
 Abrir `http://localhost:8080` en navegador.
+
 - **PC**: Modo Ventana funcional (WASD, ratón, HUD, FPS ~60).
 - **Móvil**: Controles táctiles visibles, mismo escenario.
 - **Meta Quest (vía HTTPS real)**: Botón "Entrar en RV" habilitado → sesión `immersive-vr`.
@@ -164,6 +181,7 @@ git push origin main
 # 5. GitHub Pages reconstruye automáticamente (~60-120 s).
 #    Verificar en Meta Quest recargando la página HTTPS.
 ```
+
 **Tiempo total estimado: 2–4 minutos** (sin contar tiempo de build de GitHub Actions/Pages).
 
 ---
@@ -171,7 +189,7 @@ git push origin main
 ## Matriz de requisitos — Evidencias GPE S8 (v0.2.0)
 
 | ID | Requisito | Estado | Evidencia |
-|----|-----------|--------|-----------|
+| ---- | ----------- | -------- | ----------- |
 | **REQ-01** | Diagnóstico entorno sin alterar configuraciones globales | ✅ Cumplido | [`documentacion/00_diagnostico.md`](documentacion/00_diagnostico.md) |
 | **REQ-02** | Procesador Python reproducible para GPX 1.1 | ✅ Cumplido | [`tools/process_gpx.py`](tools/process_gpx.py) |
 | **REQ-03** | Proyección UTM 17S + origen local 1u=1m | ✅ Cumplido | [`documentacion/01_analisis_gpx.md`](documentacion/01_analisis_gpx.md), JSONs |
