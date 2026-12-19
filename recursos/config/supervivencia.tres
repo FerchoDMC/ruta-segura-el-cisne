@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SurvivalConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/simulacion/survival_config.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+initial_stamina = 100.0
+initial_hydration = 70.0
+initial_energy = 75.0
+initial_fatigue = 0.0
+max_stat_value = 100.0
+inventory_slots = 6
+max_carried_weight_kg = 8.0
+stamina_drain_per_meter = 0.45
+slope_stamina_factor_per_percent = 0.04
+hydration_drain_per_meter = 0.025
+energy_drain_per_meter = 0.02
+fatigue_gain_per_meter = 0.03
+rest_stamina_recovery_per_sec = 6.5
+rest_fatigue_recovery_per_sec = 4.0
+weight_speed_penalty_at_max = 0.35
+weight_consumption_increase_at_max = 0.6
+exhaustion_stamina_threshold = 15.0
+exhaustion_speed_multiplier = 0.6
+low_hydration_warning = 25.0
+low_energy_warning = 25.0
