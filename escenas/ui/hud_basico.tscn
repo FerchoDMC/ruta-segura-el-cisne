@@ -1,22 +1,53 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud_basico.gd" id="1_HudScript"]
+
+[sub_resource type="StyleBoxFlat" id="Style_Panel"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.035, 0.075, 0.115, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.48, 0.62, 0.75)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="Style_Prompt"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.035, 0.075, 0.115, 0.86)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="hud_basico" type="CanvasLayer"]
 script = ExtResource("1_HudScript")
 
 [node name="PanelSuperior" type="PanelContainer" parent="."]
-offset_left = 14.0
-offset_top = 14.0
-offset_right = 450.0
-offset_bottom = 228.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 470.0
+offset_bottom = 444.0
+theme_override_styles/panel = SubResource("Style_Panel")
 
 [node name="VBox" type="VBoxContainer" parent="PanelSuperior"]
 layout_mode = 2
+theme_override_constants/separation = 3
 
 [node name="TituloLabel" type="Label" parent="PanelSuperior/VBox"]
 layout_mode = 2
-text = "Ruta Segura El Cisne — GPE S8  v0.2.1"
+theme_override_colors/font_color = Color(0.98, 0.9, 0.55, 1)
+theme_override_font_sizes/font_size = 18
+text = "Ruta Segura El Cisne - v0.3.0-dev"
 
 [node name="EscenarioLabel" type="Label" parent="PanelSuperior/VBox"]
 layout_mode = 2
@@ -26,9 +57,48 @@ text = "Escenario: Descanso 1 (e01) | km 2.870"
 layout_mode = 2
 text = "Caminado: 0.0 m | Representado: 0.0 m"
 
+[node name="ResistenciaLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Resistencia: 100 / 100  [descanso]"
+
 [node name="ResistenciaBar" type="ProgressBar" parent="PanelSuperior/VBox"]
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 value = 100.0
+show_percentage = false
+
+[node name="HidratacionLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Hidratacion: 70 / 100  [bebidas]"
+
+[node name="HidratacionBar" type="ProgressBar" parent="PanelSuperior/VBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+value = 70.0
+show_percentage = false
+
+[node name="EnergiaLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Energia: 75 / 100  [alimentos]"
+
+[node name="EnergiaBar" type="ProgressBar" parent="PanelSuperior/VBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+value = 75.0
+show_percentage = false
+
+[node name="FatigaLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Fatiga: 0 / 100  [deseable: baja]"
+
+[node name="FatigaBar" type="ProgressBar" parent="PanelSuperior/VBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+show_percentage = false
+
+[node name="PesoLabel" type="Label" parent="PanelSuperior/VBox"]
+layout_mode = 2
+text = "Peso: 0.00 / 8.00 kg | Carga 0% | Vel. x1.00"
 
 [node name="FpsLabel" type="Label" parent="PanelSuperior/VBox"]
 layout_mode = 2
@@ -44,20 +114,59 @@ layout_mode = 2
 disabled = true
 text = "Entrar en RV"
 
-[node name="PromptInteraccion" type="Label" parent="."]
+[node name="CentroNotificaciones" type="VBoxContainer" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -350.0
+offset_top = 16.0
+offset_right = 350.0
+offset_bottom = 120.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="WarningLabel" type="Label" parent="CentroNotificaciones"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.76, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.02, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 17
+text = "! HIDRATACION BAJA"
+horizontal_alignment = 1
+
+[node name="RestLabel" type="Label" parent="CentroNotificaciones"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.95, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.1, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 17
+text = ">> DESCANSO ACTIVO"
+horizontal_alignment = 1
+
+[node name="PromptInteraccion" type="PanelContainer" parent="."]
+visible = false
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -260.0
-offset_top = -120.0
-offset_right = 260.0
-offset_bottom = -88.0
+offset_left = -215.0
+offset_top = -124.0
+offset_right = 215.0
+offset_bottom = -78.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Style_Prompt")
+
+[node name="Texto" type="Label" parent="PromptInteraccion"]
+layout_mode = 2
+text = "[E] Interactuar"
 horizontal_alignment = 1
-text = "[E] Cruzar portal"
+vertical_alignment = 1
+autowrap_mode = 2
 
 [node name="PanelInventario" type="PanelContainer" parent="."]
 anchors_preset = 3
@@ -65,23 +174,73 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -330.0
-offset_top = -54.0
+offset_left = -432.0
+offset_top = -288.0
 offset_right = -14.0
 offset_bottom = -14.0
 grow_horizontal = 0
 grow_vertical = 0
+theme_override_styles/panel = SubResource("Style_Panel")
 
-[node name="InventarioLabel" type="Label" parent="PanelInventario"]
+[node name="VBox" type="VBoxContainer" parent="PanelInventario"]
 layout_mode = 2
-text = "Inventario: Botella de agua x1"
+theme_override_constants/separation = 4
+
+[node name="InventarioLabel" type="Label" parent="PanelInventario/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.9, 0.55, 1)
+text = "Inventario 0 / 6 | Peso 0.00 / 8.00 kg"
+
+[node name="SlotsContainer" type="HBoxContainer" parent="PanelInventario/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SelectedRow" type="HBoxContainer" parent="PanelInventario/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SelectedIcon" type="TextureRect" parent="PanelInventario/VBox/SelectedRow"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SelectedItemLabel" type="Label" parent="PanelInventario/VBox/SelectedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Seleccion: (vacio)"
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="FeedbackLabel" type="Label" parent="PanelInventario/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Selecciona un espacio del inventario."
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ActionsContainer" type="HBoxContainer" parent="PanelInventario/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnConsumir" type="Button" parent="PanelInventario/VBox/ActionsContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Consumir [F]"
+
+[node name="BtnSoltar" type="Button" parent="PanelInventario/VBox/ActionsContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Soltar [G]"
 
 [node name="DebugPhysicsLabel" type="Label" parent="."]
 visible = false
 offset_left = 14.0
-offset_top = 240.0
-offset_right = 760.0
-offset_bottom = 272.0
+offset_top = 452.0
+offset_right = 860.0
+offset_bottom = 484.0
 text = "DEBUG FISICA"
 
 [node name="ControlesTactiles" type="Control" parent="."]
@@ -127,11 +286,13 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -170.0
+offset_left = -170.0
+offset_top = -560.0
 offset_right = -20.0
-offset_bottom = -120.0
-text = "Interactuar"
+offset_bottom = -510.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Interactuar [E]"
 
 [node name="BtnTeletransporte" type="Button" parent="ControlesTactiles"]
 anchors_preset = 3
@@ -139,11 +300,57 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -112.0
+offset_left = -170.0
+offset_top = -502.0
 offset_right = -20.0
-offset_bottom = -62.0
-text = "Teletransporte"
+offset_bottom = -452.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Avance [T]"
+
+[node name="BtnMochila" type="Button" parent="ControlesTactiles"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -170.0
+offset_top = -444.0
+offset_right = -20.0
+offset_bottom = -394.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Cerrar mochila"
+
+[node name="BtnConsumirTactil" type="Button" parent="ControlesTactiles"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -170.0
+offset_top = -386.0
+offset_right = -20.0
+offset_bottom = -336.0
+grow_horizontal = 0
+grow_vertical = 0
+disabled = true
+text = "Consumir"
+
+[node name="BtnSoltarTactil" type="Button" parent="ControlesTactiles"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -170.0
+offset_top = -328.0
+offset_right = -20.0
+offset_bottom = -278.0
+grow_horizontal = 0
+grow_vertical = 0
+disabled = true
+text = "Soltar"
 
 [node name="FadeOverlay" type="ColorRect" parent="."]
 anchors_preset = 15
