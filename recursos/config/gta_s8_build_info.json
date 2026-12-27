@@ -1,0 +1,7 @@
+﻿{
+    "branch":  "feature/gta-s8-performance",
+    "version":  "0.3.0-dev",
+    "note":  "Linea base GTA S8 sin optimizaciones OPT_1/OPT_2; commit de instrumentacion, pruebas y documentacion 14-16",
+    "commit":  "8a92cfe928d155ed46a63ebdec38ab905b2646a2",
+    "built_at":  "2026-12-27T17:12:40Z"
+}
