@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://dg5i2te72ffiy" path="res://scripts/xr/webxr_manager.gd" id="6_WebXR"]
 [ext_resource type="Script" path="res://scripts/interaccion/interaction_detector.gd" id="7_Detector"]
 [ext_resource type="Script" path="res://scripts/xr/xr_survival_panel.gd" id="8_XrPanel"]
+[ext_resource type="Script" path="res://scripts/performance/performance_benchmark.gd" id="9_Benchmark"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_Andes"]
 sky_top_color = Color(0.24, 0.52, 0.82, 1)
@@ -54,3 +55,6 @@ script = ExtResource("7_Detector")
 
 [node name="PanelSupervivenciaXR" type="Node3D" parent="."]
 script = ExtResource("8_XrPanel")
+
+[node name="PerformanceBenchmark" type="Node" parent="."]
+script = ExtResource("9_Benchmark")

@@ -8,6 +8,7 @@ export_presets.cfg
 build/web/*
 !build/web/.gitkeep
 build/review-v0.3.0/*
+build/gta-s8-baseline/*
 
 # Python
 __pycache__/

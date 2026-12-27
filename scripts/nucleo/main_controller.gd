@@ -19,6 +19,8 @@ const DEFAULT_MAX_REACH_M: float = 2.6
 @onready var xr_panel: XrSurvivalPanel = $PanelSupervivenciaXR
 
 @export var debug_physics_enabled: bool = false
+## Bloqueo de entrada de jugabilidad solo mientras el benchmark experimental esta activo.
+var experimental_input_locked: bool = false
 
 var route_repo := RouteRepository.new()
 var player_condition := PlayerCondition.new()
@@ -52,7 +54,10 @@ func _ready() -> void:
 	interaction_detector.target_changed.connect(_on_interaction_target_changed)
 
 	hud.enter_vr_pressed.connect(func(): webxr_manager.enter_vr())
-	hud.touch_move_changed.connect(func(v: Vector2): player.set_touch_move_input(v))
+	hud.touch_move_changed.connect(func(v: Vector2):
+		if not experimental_input_locked:
+			player.set_touch_move_input(v)
+	)
 	hud.touch_interact_pressed.connect(_on_interact_requested)
 	hud.touch_teleport_pressed.connect(func(): player.request_teleport())
 	hud.inventory_toggle_pressed.connect(_toggle_inventory)
@@ -186,7 +191,7 @@ func _on_interaction_target_changed(target: Node3D, prompt: String) -> void:
 
 
 func _on_interact_requested() -> void:
-	if _transition_in_progress:
+	if experimental_input_locked or _transition_in_progress:
 		return
 	var target: Node3D = interaction_detector.get_current_target()
 	if target == null or not is_instance_valid(target):
@@ -253,6 +258,8 @@ func _report_inventory_rejection(result: Dictionary, definition: ItemDefinition)
 # --- Inventario y consumibles -------------------------------------------------
 
 func _toggle_inventory() -> void:
+	if experimental_input_locked:
+		return
 	_inventory_open = not _inventory_open
 	hud.set_inventory_open(_inventory_open)
 	_update_xr_panel()
@@ -260,6 +267,8 @@ func _toggle_inventory() -> void:
 
 
 func _on_slot_selected(index: int) -> void:
+	if experimental_input_locked:
+		return
 	if not player_condition.inventory.select_slot(index):
 		hud.set_feedback("Espacio de inventario invalido.", FEEDBACK_WARNING)
 		return
@@ -280,7 +289,7 @@ func _announce_selected_slot(index: int) -> void:
 
 
 func _on_consume_requested() -> void:
-	if _transition_in_progress:
+	if experimental_input_locked or _transition_in_progress:
 		return
 	var result: Dictionary = player_condition.consume_selected()
 	if not bool(result.get("ok", false)):
@@ -321,7 +330,7 @@ func _format_consumption_effect(label: String, before: float, after: float, nomi
 
 
 func _on_drop_requested() -> void:
-	if _transition_in_progress:
+	if experimental_input_locked or _transition_in_progress:
 		return
 	var inventory: InventoryModel = player_condition.inventory
 	var selected: Dictionary = inventory.get_selected_item()
@@ -423,6 +432,8 @@ func _drop_point_has_nearby_item(point: Vector3) -> bool:
 # --- Descanso explicito -------------------------------------------------------
 
 func _on_rest_zone_proximity_changed(inside: bool) -> void:
+	if experimental_input_locked:
+		return
 	if inside and not _transition_in_progress:
 		hud.set_feedback("Zona de descanso: pulsa [E] para iniciar o finalizar el descanso.", FEEDBACK_INFO)
 	elif not inside and player_condition.is_resting:
@@ -459,7 +470,7 @@ func _on_rest_changed(active: bool) -> void:
 # --- Teletransporte y portales -------------------------------------------------
 
 func _on_portal_activated(_link_id: String, target_scenario_id: String) -> void:
-	if _transition_in_progress:
+	if experimental_input_locked or _transition_in_progress:
 		return
 	if player_condition.is_resting:
 		_stop_rest("Descanso cancelado por cambio de escenario.")
@@ -531,6 +542,8 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if experimental_input_locked:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		debug_physics_enabled = not debug_physics_enabled
 		get_viewport().set_input_as_handled()
