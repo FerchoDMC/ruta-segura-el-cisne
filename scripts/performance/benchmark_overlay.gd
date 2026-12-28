@@ -292,12 +292,27 @@ func _make_small_label(text_value: String) -> Label:
 	return label
 
 
-func set_conditions(names: PackedStringArray, reserved: Dictionary, selected_index: int) -> void:
+func set_conditions(
+	names: PackedStringArray,
+	reserved: Dictionary,
+	selected_index: int,
+	unavailable: Dictionary = {}
+) -> void:
 	_condition_count = names.size()
 	condition_option.clear()
 	for index in range(names.size()):
-		var suffix: String = " (reservada, sin optimizacion)" if bool(reserved.get(names[index], false)) else ""
-		condition_option.add_item(names[index] + suffix)
+		var name_text: String = names[index]
+		var suffix: String = ""
+		var disabled: bool = false
+		if unavailable.has(name_text):
+			suffix = " (no disponible en este build)"
+			disabled = true
+		elif bool(reserved.get(name_text, false)):
+			suffix = " (reservada, sin optimizacion)"
+			disabled = true
+		condition_option.add_item(name_text + suffix)
+		if disabled:
+			condition_option.set_item_disabled(index, true)
 	if _condition_count > 0:
 		condition_option.select(clampi(selected_index, 0, _condition_count - 1))
 

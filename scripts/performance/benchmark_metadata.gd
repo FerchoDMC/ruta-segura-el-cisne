@@ -33,6 +33,7 @@ static func collect_static_metadata() -> Dictionary:
 		"engine_version": str(version_info.get("string", "unknown")),
 		"commit": str(build_info.get("commit", "unknown")),
 		"build_branch": str(build_info.get("branch", "unknown")),
+		"build_info_profile": str(build_info.get("profile", "unknown")),
 		"build_info_file": str(build_info.get("source", "unknown")),
 	}
 
@@ -41,6 +42,7 @@ static func get_build_info() -> Dictionary:
 	var info := {
 		"commit": "unknown",
 		"branch": "unknown",
+		"profile": "unknown",
 		"built_at": "unknown",
 		"source": "unknown",
 	}
@@ -64,6 +66,8 @@ static func get_build_info() -> Dictionary:
 					info["branch"] = str(data.get("branch", ""))
 				if not str(data.get("built_at", "")).is_empty():
 					info["built_at"] = str(data.get("built_at", ""))
+				if not str(data.get("profile", "")).is_empty():
+					info["profile"] = str(data.get("profile", ""))
 				info["source"] = "json:" + BUILD_INFO_PATH
 	if not OS.has_feature("web"):
 		var git_commit: String = _git_value(["rev-parse", "HEAD"])

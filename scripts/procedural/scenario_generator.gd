@@ -190,10 +190,18 @@ func _place_reusable_vegetation_and_rocks(
 	visual_after: float,
 	rng: RandomNumberGenerator
 ) -> void:
-	# Arboles y rocas reutilizables
+	# Arboles y rocas reutilizables agrupados por geometria + material en MultiMesh.
+	# Se conservan exactamente las mismas llamadas RNG y transformadas que la
+	# generacion original (10 arboles x 3 mallas + 8 rocas x 1 malla = 38 mallas).
 	var props_root := Node3D.new()
 	props_root.name = "VegetacionYRocas"
 	add_child(props_root)
+
+	var batches: Dictionary = {}
+	var batch_order: Array[String] = []
+	var tree_count: int = 0
+	var rock_count: int = 0
+	var logical_mesh_count: int = 0
 
 	for i in range(10):
 		var along: float = rng.randf_range(-visual_before + 1.0, visual_after - 1.0)
@@ -207,8 +215,10 @@ func _place_reusable_vegetation_and_rocks(
 		var s: float = rng.randf_range(0.85, 1.35)
 		arbol.scale = Vector3(s, s, s)
 		arbol.rotation.y = rng.randf_range(0.0, TAU)
-		props_root.add_child(arbol)
+		logical_mesh_count += _collect_prop_mesh_batches(batches, batch_order, arbol, "tree")
+		arbol.free()
 		instanced_props_count += 1
+		tree_count += 1
 
 	for j in range(8):
 		var along_r: float = rng.randf_range(-visual_before + 1.0, visual_after - 1.0)
@@ -219,8 +229,18 @@ func _place_reusable_vegetation_and_rocks(
 		var sr: float = rng.randf_range(0.6, 1.4)
 		roca.scale = Vector3(sr, sr, sr)
 		roca.rotation.y = rng.randf_range(0.0, TAU)
-		props_root.add_child(roca)
+		logical_mesh_count += _collect_prop_mesh_batches(batches, batch_order, roca, "rock")
+		roca.free()
 		instanced_props_count += 1
+		rock_count += 1
+
+	_commit_prop_multi_meshes(props_root, batches, batch_order)
+	props_root.set_meta("gta_generation_mode", "multimesh")
+	props_root.set_meta("gta_prop_count", tree_count + rock_count)
+	props_root.set_meta("gta_tree_count", tree_count)
+	props_root.set_meta("gta_rock_count", rock_count)
+	props_root.set_meta("gta_logical_mesh_count", logical_mesh_count)
+	props_root.set_meta("gta_multimesh_batch_count", batch_order.size())
 
 	# MultiMeshInstance3D para arbustos low-poly (optimizacion WebGL 2)
 	var bush_mesh := SphereMesh.new()
@@ -249,6 +269,147 @@ func _place_reusable_vegetation_and_rocks(
 	mmi.name = "ArbustosMultiMesh"
 	mmi.multimesh = mm
 	add_child(mmi)
+
+
+func _collect_prop_mesh_batches(
+	batches: Dictionary,
+	batch_order: Array[String],
+	prop_instance: Node3D,
+	prop_type: String
+) -> int:
+	var prop_transform: Transform3D = prop_instance.transform
+	return _collect_mesh_nodes_recursive(batches, batch_order, prop_instance, prop_transform, prop_type)
+
+
+func _collect_mesh_nodes_recursive(
+	batches: Dictionary,
+	batch_order: Array[String],
+	node: Node,
+	accumulated_transform: Transform3D,
+	prop_type: String
+) -> int:
+	var collected: int = 0
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			var key: String = _make_mesh_batch_key(mi)
+			if not batches.has(key):
+				var part_label: String = "Roca" if prop_type == "rock" else str(mi.name)
+				batches[key] = {
+					"mesh": mi.mesh,
+					"material_override": mi.material_override,
+					"cast_shadow": mi.cast_shadow,
+					"part": part_label,
+					"prop_type": prop_type,
+					"transforms": [] as Array[Transform3D],
+				}
+				batch_order.append(key)
+			var batch: Dictionary = batches[key]
+			var transforms: Array = batch["transforms"]
+			transforms.append(accumulated_transform)
+			collected += 1
+	for child in node.get_children():
+		var child_transform: Transform3D = accumulated_transform
+		if child is Node3D:
+			child_transform = accumulated_transform * (child as Node3D).transform
+		collected += _collect_mesh_nodes_recursive(
+			batches, batch_order, child, child_transform, prop_type
+		)
+	return collected
+
+
+func _make_mesh_batch_key(mi: MeshInstance3D) -> String:
+	# La clave agrupa por geometria (recurso de malla) y materiales efectivos.
+	# Los recursos compartidos de las escenas instanciadas conservan su instance_id.
+	var pieces: PackedStringArray = PackedStringArray()
+	pieces.append(str(mi.mesh.get_instance_id()))
+	pieces.append("shadow=%d" % int(mi.cast_shadow))
+	if mi.material_override != null:
+		pieces.append("override=%d" % mi.material_override.get_instance_id())
+	if mi.mesh is PrimitiveMesh:
+		var primitive_material: Material = (mi.mesh as PrimitiveMesh).material
+		pieces.append("primitive_material=%s" % (
+			str(primitive_material.get_instance_id()) if primitive_material != null else "none"
+		))
+	for surface_index in range(mi.mesh.get_surface_count()):
+		var surface_material: Material = mi.mesh.surface_get_material(surface_index)
+		pieces.append("surface_%d=%s" % [
+			surface_index,
+			str(surface_material.get_instance_id()) if surface_material != null else "none",
+		])
+	return "|".join(pieces)
+
+
+func _commit_prop_multi_meshes(
+	props_root: Node3D,
+	batches: Dictionary,
+	batch_order: Array[String]
+) -> void:
+	var used_names: Dictionary = {}
+	for key in batch_order:
+		var batch: Dictionary = batches[key]
+		var mesh: Mesh = batch["mesh"]
+		var transforms: Array = batch["transforms"]
+		if mesh == null or transforms.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = transforms.size()
+		for instance_index in range(transforms.size()):
+			mm.set_instance_transform(instance_index, transforms[instance_index])
+		# AABB explicita y ajustada a la union de todas las instancias agrupadas:
+		# evita culling erroneo y no agranda el volumen mas alla de las mallas reales.
+		mm.custom_aabb = _compute_multimesh_aabb(mesh, transforms)
+
+		var part_label: String = str(batch["part"])
+		var base_name: String = "MultiMesh_" + part_label
+		var node_name: String = base_name
+		var suffix: int = 2
+		while used_names.has(node_name):
+			node_name = "%s_%d" % [base_name, suffix]
+			suffix += 1
+		used_names[node_name] = true
+
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = node_name
+		mmi.multimesh = mm
+		if batch.get("material_override", null) != null:
+			mmi.material_override = batch["material_override"]
+		mmi.cast_shadow = int(batch["cast_shadow"])
+		mmi.set_meta("gta_prop_type", str(batch["prop_type"]))
+		mmi.set_meta("gta_part", part_label)
+		mmi.set_meta("gta_instance_count", transforms.size())
+		# Copia logica de transformadas para instrumentacion/diagnostico: en
+		# servidores de render dummy (headless) Godot no conserva el buffer GPU
+		# de MultiMesh, pero la verificacion de AABB debe seguir siendo posible.
+		mmi.set_meta("gta_instance_transforms", transforms.duplicate())
+		props_root.add_child(mmi)
+
+
+func _compute_multimesh_aabb(mesh: Mesh, transforms: Array) -> AABB:
+	var local_aabb: AABB = mesh.get_aabb()
+	var min_corner := Vector3(INF, INF, INF)
+	var max_corner := Vector3(-INF, -INF, -INF)
+	for transform_variant in transforms:
+		var xform: Transform3D = transform_variant
+		for corner_index in range(8):
+			var corner := _aabb_corner(local_aabb, corner_index)
+			var transformed_corner: Vector3 = xform * corner
+			min_corner = min_corner.min(transformed_corner)
+			max_corner = max_corner.max(transformed_corner)
+	return AABB(min_corner, max_corner - min_corner)
+
+
+func _aabb_corner(aabb: AABB, corner_index: int) -> Vector3:
+	var offset := Vector3.ZERO
+	if (corner_index & 1) != 0:
+		offset.x = aabb.size.x
+	if (corner_index & 2) != 0:
+		offset.y = aabb.size.y
+	if (corner_index & 4) != 0:
+		offset.z = aabb.size.z
+	return aabb.position + offset
 
 
 func _place_distant_mountains(rng: RandomNumberGenerator, tipo: String) -> void:

@@ -25,10 +25,18 @@ const DEFAULT_SAMPLE_INTERVAL_S: float = 1.0
 const CONDITION_NAMES := [
 	"BASELINE", "PIXEL_TEST", "OBJECT_TEST", "OPT_1", "OPT_2",
 ]
-const RESERVED_CONDITIONS: Dictionary = {"OPT_1": true, "OPT_2": true}
+## Perfil de optimizacion compilado en este build. Evita etiquetar como
+## BASELINE una escena que ya contiene MultiMesh u otras optimizaciones activas.
+const ACTIVE_BUILD_PROFILE := "OPT_1"
+const RESERVED_CONDITIONS: Dictionary = {"OPT_2": true}
+const UNAVAILABLE_CONDITIONS: Dictionary = {
+	"BASELINE": "baseline_no_disponible_en_build_optimizado",
+}
 const CONDITION_BASELINE := "BASELINE"
 const CONDITION_PIXEL_TEST := "PIXEL_TEST"
 const CONDITION_OBJECT_TEST := "OBJECT_TEST"
+const CONDITION_OPT_1 := "OPT_1"
+const CONDITION_OPT_2 := "OPT_2"
 
 const SCENARIO_ID := "e02"
 const SCENARIO_NAME := "Punto 2 - Hidratacion"
@@ -118,10 +126,17 @@ func _ready() -> void:
 	overlay.power_selected.connect(_handle_power_selected)
 	overlay.download_detail_requested.connect(_handle_download_detail)
 	overlay.download_summary_requested.connect(_handle_download_summary)
-	overlay.set_conditions(PackedStringArray(CONDITION_NAMES), RESERVED_CONDITIONS, 0)
+	overlay.set_conditions(
+		PackedStringArray(CONDITION_NAMES), RESERVED_CONDITIONS, _default_condition_index(), UNAVAILABLE_CONDITIONS
+	)
 	overlay.show_collapsed()
 	overlay.set_phase(BenchmarkOverlay.PHASE_IDLE)
 	set_process(true)
+
+
+func _default_condition_index() -> int:
+	var profile_index: int = CONDITION_NAMES.find(ACTIVE_BUILD_PROFILE)
+	return maxi(profile_index, 0)
 
 
 func is_active_measurement() -> bool:
@@ -358,15 +373,24 @@ func _abort_enter_benchmark(message: String) -> void:
 func _ready_state_message() -> String:
 	if _condition_error != "":
 		return "Condicion %s no ejecutable: %s" % [selected_condition, _condition_error]
+	if UNAVAILABLE_CONDITIONS.has(selected_condition):
+		return "Condicion %s no disponible en este build: %s" % [
+			selected_condition, str(UNAVAILABLE_CONDITIONS.get(selected_condition, "")),
+		]
 	if RESERVED_CONDITIONS.has(selected_condition):
-		return "Condicion %s reservada: sin optimizacion implementada en esta linea base." % selected_condition
+		return "Condicion %s reservada: sin optimizacion implementada en este build." % selected_condition
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("Listo. Escenario fijo e02, jugador estatico y camara reproducible.")
+	lines.append("Perfil de optimizacion compilado: %s. El commit de origen y la configuracion efectiva se registran en cada fila CSV." % ACTIVE_BUILD_PROFILE)
 	lines.append("Pulse Iniciar [F9] o el boton tactil. Cada condicion parte del mismo estado y restaura la configuracion al terminar o cancelar.")
 	if selected_condition == CONDITION_PIXEL_TEST:
 		lines.append("PIXEL_TEST: Viewport.scaling_3d_scale no reduce el buffer en Compatibility; se usa SubViewport 3D a 0.5 con upscale bilineal (HUD a resolucion completa).")
 	elif selected_condition == CONDITION_OBJECT_TEST:
-		lines.append("OBJECT_TEST: se oculta solo VegetacionYRocas (10 arboles + 8 rocas; 38 MeshInstance3D visuales sin colision).")
+		lines.append("OBJECT_TEST: se oculta solo VegetacionYRocas (10 arboles + 8 rocas; 38 mallas logicas visuales sin colision; %s)." % _vegetation_structure_label())
+	elif selected_condition == CONDITION_OPT_1:
+		lines.append("OPT_1: VegetacionYRocas agrupada en 4 MultiMeshInstance3D (38 instancias logicas, mismas mallas/materiales/transformadas); 38 mallas con sombra, 0 sin sombra.")
+	elif selected_condition == CONDITION_OPT_2:
+		lines.append("OPT_2: MultiMesh de OPT_1 + sombras selectivas: CopaAlta (10) y Roca (8) sin proyectar sombra; Tronco (10) y CopaBase (10) conservan sombra (20 con sombra, 18 sin sombra).")
 	if _condition_error != "":
 		lines.append("Detalle: %s" % _condition_error)
 	return "\n".join(lines)
@@ -766,31 +790,118 @@ func _get_root_viewport_size() -> Vector2i:
 	return Vector2i(maxi(1, int(round(rect.size.x))), maxi(1, int(round(rect.size.y))))
 
 
+func _vegetation_structure_label() -> String:
+	var selection: Dictionary = ObjectTestDiagnostics.get_selection_summary(main.scenario_generator)
+	if str(selection.get("generation_mode", "")) == "multimesh":
+		return "%d lotes MultiMesh, %d instancias" % [
+			int(selection.get("multimesh_nodes", 0)),
+			int(selection.get("multimesh_instances", 0)),
+		]
+	return "%d MeshInstance3D" % int(selection.get("mesh_instance_nodes", selection.get("hidden_meshes", 0)))
+
+
+func _collect_optimization_config_info() -> Dictionary:
+	var selection: Dictionary = ObjectTestDiagnostics.get_selection_summary(main.scenario_generator)
+	var light: DirectionalLight3D = main.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	var directional_shadow: bool = light != null and light.shadow_enabled
+	var render_mode: String = str(selection.get("generation_mode", "unknown"))
+	var batches: int = int(selection.get("multimesh_nodes", 0))
+	var instances: int = int(selection.get("multimesh_instances", 0))
+	var logical_meshes: int = int(selection.get("hidden_meshes", 0))
+	var shadow_on_meshes: int = int(selection.get("cast_shadow_on_meshes", 0))
+	var shadow_off_meshes: int = int(selection.get("shadow_disabled_meshes", 0))
+	var shadow_on_batches: int = int(selection.get("cast_shadow_batches", 0))
+	var shadow_off_batches: int = int(selection.get("shadow_disabled_batches", 0))
+	var config_text: String = (
+		"profile=%s;vegetation=%s;batches=%d;instances=%d;logical_meshes=%d;"
+		+ "shadow_on_meshes=%d;shadow_off_meshes=%d;shadow_on_batches=%d;shadow_off_batches=%d;"
+		+ "directional_light_shadow=%s"
+	) % [
+		ACTIVE_BUILD_PROFILE, render_mode, batches, instances, logical_meshes,
+		shadow_on_meshes, shadow_off_meshes, shadow_on_batches, shadow_off_batches,
+		str(directional_shadow).to_lower(),
+	]
+	return {
+		"build_profile": ACTIVE_BUILD_PROFILE,
+		"optimization_config": config_text,
+		"vegetation_render_mode": render_mode,
+		"scene_multimesh_batches": batches,
+		"scene_multimesh_instances": instances,
+		"scene_logical_meshes": logical_meshes,
+		"shadow_casting_meshes": shadow_on_meshes,
+		"shadow_disabled_meshes": shadow_off_meshes,
+		"shadow_casting_batches": shadow_on_batches,
+		"shadow_disabled_batches": shadow_off_batches,
+		"directional_light_shadow_enabled": directional_shadow,
+	}
+
+
+func _apply_optimization_metadata(info: Dictionary) -> void:
+	var config: Dictionary = _collect_optimization_config_info()
+	for key in config.keys():
+		info[key] = config[key]
+
+
 func _apply_condition(condition_name: String) -> void:
 	_restore_condition_render()
 	_condition_ready = false
 	_condition_error = ""
 	_object_selection_summary = {}
 	_condition_render_info = _root_render_info("root_viewport_compatibility")
+	_apply_optimization_metadata(_condition_render_info)
+	if UNAVAILABLE_CONDITIONS.has(condition_name):
+		_condition_error = str(UNAVAILABLE_CONDITIONS.get(condition_name, "condicion_no_disponible"))
+		_update_overlay_config_text()
+		return
 	if RESERVED_CONDITIONS.has(condition_name):
 		_condition_error = "reservada_sin_optimizacion"
 		_update_overlay_config_text()
 		return
 	match condition_name:
 		CONDITION_BASELINE:
+			if ACTIVE_BUILD_PROFILE != "BASELINE":
+				_condition_error = "baseline_no_disponible_en_build_optimizado"
+				_update_overlay_config_text()
+				return
 			_condition_render_info = _root_render_info("root_viewport_compatibility")
+			_apply_optimization_metadata(_condition_render_info)
+			_condition_ready = true
+		CONDITION_OPT_1:
+			var opt1_check: Dictionary = ObjectTestDiagnostics.verify_optimization_state(
+				main.scenario_generator, "OPT_1"
+			)
+			if not bool(opt1_check.get("ok", false)):
+				_condition_error = "opt1_estado_invalido:%s" % str(opt1_check.get("reason", "desconocido"))
+				_update_overlay_config_text()
+				return
+			_condition_render_info = _root_render_info("root_viewport_compatibility")
+			_apply_optimization_metadata(_condition_render_info)
+			_condition_ready = true
+		CONDITION_OPT_2:
+			var opt2_check: Dictionary = ObjectTestDiagnostics.verify_optimization_state(
+				main.scenario_generator, "OPT_2"
+			)
+			if not bool(opt2_check.get("ok", false)):
+				_condition_error = "opt2_estado_invalido:%s" % str(opt2_check.get("reason", "desconocido"))
+				_update_overlay_config_text()
+				return
+			_condition_render_info = _root_render_info("root_viewport_compatibility")
+			_apply_optimization_metadata(_condition_render_info)
 			_condition_ready = true
 		CONDITION_OBJECT_TEST:
 			var selection: Dictionary = ObjectTestDiagnostics.get_selection_summary(main.scenario_generator)
 			if not bool(selection.get("ok", false)):
 				_condition_error = str(selection.get("reason", "grupo_no_encontrado"))
+				_update_overlay_config_text()
 				return
 			if int(selection.get("collision_nodes", 0)) > 0 or int(selection.get("script_nodes", 0)) > 0 or int(selection.get("interactable_nodes", 0)) > 0:
 				_condition_error = "grupo_con_logica_o_colision_no_ocultable"
+				_update_overlay_config_text()
 				return
 			var snapshot: Dictionary = ObjectTestDiagnostics.hide_selected_group(main.scenario_generator)
 			if not bool(snapshot.get("ok", false)):
 				_condition_error = str(snapshot.get("reason", "no_se_pudo_ocultar"))
+				_update_overlay_config_text()
 				return
 			_object_visibility_snapshot = snapshot
 			_object_selection_summary = selection
@@ -798,6 +909,7 @@ func _apply_condition(condition_name: String) -> void:
 			_condition_render_info["object_test_target"] = str(selection.get("target", ""))
 			_condition_render_info["object_test_hidden_props"] = int(selection.get("hidden_props", 0))
 			_condition_render_info["object_test_hidden_meshes"] = int(selection.get("hidden_meshes", 0))
+			_apply_optimization_metadata(_condition_render_info)
 			_condition_ready = true
 		CONDITION_PIXEL_TEST:
 			var info: Dictionary = pixel_renderer.enable(main.player.window_camera, PixelTestRenderer.REQUESTED_SCALE)
@@ -816,12 +928,14 @@ func _apply_condition(condition_name: String) -> void:
 					"pixel_reduction_verified": true,
 					"verification_detail": str(info.get("verification_detail", "ok")),
 				}
+				_apply_optimization_metadata(_condition_render_info)
 				_condition_ready = true
 			else:
 				_condition_error = "pixel_test_no_verificado:%s" % str(info.get("verification_detail", "desconocido"))
 				pixel_renderer.disable()
 				_condition_render_info = _root_render_info("root_viewport_compatibility")
 				_condition_render_info["pixel_reduction_verified"] = false
+				_apply_optimization_metadata(_condition_render_info)
 				_condition_ready = false
 		_:
 			_condition_error = "condicion_desconocida"
@@ -860,6 +974,17 @@ func _verify_condition_before_start() -> bool:
 			_condition_error = "object_test_grupo_no_oculto"
 			_condition_ready = false
 			return false
+	elif selected_condition == CONDITION_OPT_1 or selected_condition == CONDITION_OPT_2:
+		var check: Dictionary = ObjectTestDiagnostics.verify_optimization_state(
+			main.scenario_generator, selected_condition
+		)
+		if not bool(check.get("ok", false)):
+			_condition_error = "%s_estado_invalido:%s" % [
+				selected_condition.to_lower(), str(check.get("reason", "desconocido")),
+			]
+			_condition_ready = false
+			return false
+		_apply_optimization_metadata(_condition_render_info)
 	_condition_error = ""
 	return true
 
@@ -1207,6 +1332,17 @@ func _build_replica_base(replica: int, attempt: int) -> Dictionary:
 		"engine_version": str(static_meta.get("engine_version", "unknown")),
 		"commit": str(static_meta.get("commit", "unknown")),
 		"build_branch": str(static_meta.get("build_branch", "unknown")),
+		"build_profile": str(info.get("build_profile", ACTIVE_BUILD_PROFILE)),
+		"optimization_config": str(info.get("optimization_config", "")),
+		"vegetation_render_mode": str(info.get("vegetation_render_mode", NA)),
+		"scene_multimesh_batches": int(info.get("scene_multimesh_batches", 0)),
+		"scene_multimesh_instances": int(info.get("scene_multimesh_instances", 0)),
+		"scene_logical_meshes": int(info.get("scene_logical_meshes", 0)),
+		"shadow_casting_meshes": int(info.get("shadow_casting_meshes", 0)),
+		"shadow_disabled_meshes": int(info.get("shadow_disabled_meshes", 0)),
+		"shadow_casting_batches": int(info.get("shadow_casting_batches", 0)),
+		"shadow_disabled_batches": int(info.get("shadow_disabled_batches", 0)),
+		"directional_light_shadow_enabled": bool(info.get("directional_light_shadow_enabled", false)),
 		"vsync_requested": str(_display_config.get("vsync_requested", NA)),
 		"vsync_effective": str(_display_config.get("vsync_effective", NA)),
 		"fps_limit": _display_config.get("fps_limit", Engine.max_fps),
@@ -1446,6 +1582,11 @@ func _update_overlay_config_text() -> void:
 		str(info.get("method", NA)),
 		int(info.get("viewport_width", 0)), int(info.get("viewport_height", 0)),
 		str(info.get("internal_width", NA)), str(info.get("internal_height", NA)),
+	])
+	lines.append("Build/perfil: %s | Commit origen: %s | Config: %s" % [
+		str(info.get("build_profile", ACTIVE_BUILD_PROFILE)),
+		str(_static_metadata_cache.get("commit", "se registra al iniciar")),
+		str(info.get("optimization_config", "pendiente de calcular")),
 	])
 	if _experiment_config_applied:
 		lines.append("Config experimental activa: V-Sync solicitado=%s | observado=%s | limite FPS=%s" % [
