@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo6kroyfguy1m"
-path="res://.godot/imported/index.png-0c78d14d192abe5f22f8c25928ca1ab8.ctex"
+uid="uid://ds8w83oyjxgu7"
+path="res://.godot/imported/index.png-5de5d0f40337bd50eb5859f9b84cb0e9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/index.png"
-dest_files=["res://.godot/imported/index.png-0c78d14d192abe5f22f8c25928ca1ab8.ctex"]
+source_file="res://build/gta-s8-baseline/index.png"
+dest_files=["res://.godot/imported/index.png-5de5d0f40337bd50eb5859f9b84cb0e9.ctex"]
 
 [params]
 
