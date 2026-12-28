@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="CisneGo — Sello del Alba (Cumbre Villonaco)">
+  <rect width="512" height="512" rx="115" fill="#1F5E3B"/>
+  <!-- Sello circular del Pasaporte del Peregrino -->
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#F6F5F0" stroke-width="20"/>
+  <!-- Sol del alba (salida 5:00 AM Catamayo) -->
+  <circle cx="256" cy="196" r="48" fill="#E09132"/>
+  <!-- Silueta del Cerro Villonaco -->
+  <path d="M112 320 L208 216 L272 276 L324 232 L400 320" fill="none" stroke="#F6F5F0" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Camino / onda de agua manantial -->
+  <path d="M144 364 Q200 340 256 364 T368 364" fill="none" stroke="#22A6C7" stroke-width="24" stroke-linecap="round"/>
+</svg>

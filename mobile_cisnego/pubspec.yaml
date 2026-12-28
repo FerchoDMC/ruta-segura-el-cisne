@@ -1,0 +1,52 @@
+name: cisnego
+description: "CisneGo (Ruta Segura El Cisne) — App móvil Offline-First para peregrinos (12–80 años) y apoyo en ruta en el corredor Catamayo–Loja (Vía E50)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # UI & Tipografía (Cumbre Villonaco)
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.17
+
+  # Navegación y Estado
+  provider: ^6.1.2
+  go_router: ^14.6.2
+
+  # Mapa y Geoespacial Offline (reutilizando stack probado de LojaGo)
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
+  connectivity_plus: ^6.1.2
+
+  # Backend Supabase + HTTP
+  supabase_flutter: ^2.8.1
+  http: ^1.2.2
+
+  # Almacenamiento Offline Cifrado AES-256 (OWASP MASVS-STORAGE)
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  flutter_secure_storage: ^9.2.2
+  crypto: ^3.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/branding/cisnego_sello_alba_color.svg
+    - assets/branding/cisnego_sello_alba_mono_light.svg
+    - assets/branding/cisnego_sello_alba_mono_dark.svg
+    - assets/geodata/route.json
+    - assets/geodata/scenarios.json
+    - assets/geodata/segments.json
