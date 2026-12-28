@@ -1,6 +1,6 @@
 # 15 — Instrumentación GTA S8 / Performance Profiling
 
-**Fecha:** 2026-12-27  
+**Fecha:** 2026-12-28 (instrumentación base 2026-12-27; ampliada para `OPT_1`/`OPT_2`)  
 **Rama:** `feature/gta-s8-performance`  
 **Commit base:** `adbd4ce100fde1f05935ba910f7e910b32f16a42`  
 **Motor:** Godot `4.8.stable`, `Compatibility`, GDScript sin plugins externos
@@ -27,12 +27,13 @@ entrada de juego mediante `experimental_input_locked` mientras el benchmark est�
 | `scripts/performance/benchmark_csv.gd` (`BenchmarkCsv`) | Esquema de columnas, serialización CSV con escape RFC 4180, guardado local y descarga Web por `Blob` + `JavaScriptBridge` |
 | `scripts/performance/benchmark_metadata.gd` (`BenchmarkMetadata`) | Plataforma, dispositivo, navegador/UA, batería Web asíncrona, detección de navegador, resolución de alimentación, V-Sync, commit/build |
 | `scripts/performance/pixel_test_renderer.gd` (`PixelTestRenderer`) | Alternativa real de media resolución 3D con `SubViewport` y verificación obligatoria |
-| `scripts/performance/object_test_diagnostics.gd` (`ObjectTestDiagnostics`) | Diagnóstico de grupos repetidos de `e02`, selección, ocultado y restauración de `VegetacionYRocas` |
+| `scripts/performance/object_test_diagnostics.gd` (`ObjectTestDiagnostics`) | Diagnóstico de grupos repetidos de `e02`, selección, ocultado y restauración de `VegetacionYRocas`; verificación estructural MultiMesh/AABB/sombras por perfil |
+| `scripts/procedural/scenario_generator.gd` | Generación de `e02`; en builds optimizados agrupa `VegetacionYRocas` en 4 `MultiMeshInstance3D` (`OPT_1`) y aplica sombras selectivas (`OPT_2`, `SHADOW_DISABLED_PARTS = ["CopaAlta", "Roca"]`) |
 | `scripts/nucleo/main_controller.gd` | Añadido `experimental_input_locked` y guardas de entrada; el resto de la lógica no cambia |
 | `project.godot` | Acciones `benchmark_toggle` (F8), `benchmark_start` (F9), `benchmark_cancel` (F10) |
 | `escenas/main.tscn` | Nodo `PerformanceBenchmark` hijo de `Main` |
 | `tools/analyze_performance.py` | Análisis estadístico y generación de CSV/SVG con biblioteca estándar |
-| `tests/test_performance_benchmark.gd` | Suite GDScript de la instrumentación (236 verificaciones) |
+| `tests/test_performance_benchmark.gd` | Suite GDScript de la instrumentación (236 verificaciones en la línea base original; 272 tras `OPT_1` y 278 tras `OPT_2`) |
 | `tests/test_analyze_performance.py` | Suite Python del analizador (13 casos) |
 | `recursos/config/gta_s8_build_info.json` | Commit/rama del build para que el CSV Web registre el hash real (el binario Web no puede ejecutar `git`) |
 
@@ -157,16 +158,34 @@ El estado inicial de cada réplica se reinicia a `100/70/75/0`, inventario vací
   7. `disable()` restaura `_source_camera.current` original, `disable_3d` original y libera los
      nodos creados.
 - **`OBJECT_TEST`:** `ObjectTestDiagnostics.get_selection_summary()` valida el grupo
-  `ScenarioGenerator/VegetacionYRocas` (18 props: 10 árboles × 3 `MeshInstance3D` + 8 rocas × 1
-  = 38 mallas; 4 materiales; 38 mallas con sombra; 0 colisiones, 0 scripts, 0 interactables) y
-  `hide_selected_group()` guarda `previous_visible` y fija `target.visible = false` en el nodo
-  raíz. No se toca ningún hijo, colisión, script ni otro grupo. `restore_visibility()` restaura el
-  valor guardado. `diagnose()` contabiliza además `ArbustosMultiMesh` (16 instancias) y
+  `ScenarioGenerator/VegetacionYRocas` (18 props: 10 árboles × 3 mallas lógicas + 8 rocas × 1
+  = 38 mallas lógicas; 4 materiales; 0 colisiones, 0 scripts, 0 interactables). En el build
+  `BASELINE` son 38 `MeshInstance3D` con 38 sombras activas; en `OPT_1`/`OPT_2` son 4 lotes
+  MultiMesh con 38 instancias y el conteo de sombras depende del perfil (38/0 en `OPT_1`, 20/18 en
+  `OPT_2`). `hide_selected_group()` guarda `previous_visible` y fija `target.visible = false` en el
+  nodo raíz. No se toca ningún hijo, colisión, script ni otro grupo. `restore_visibility()` restaura
+  el valor guardado. `diagnose()` contabiliza además `ArbustosMultiMesh` (16 instancias) y
   `MontanasEstilizadas` (6 mallas), que se descartan explícitamente para no alterar elementos
   seleccionados.
-- **`OPT_1` / `OPT_2`:** no tienen implementación; se listan en el selector con sufijo
-  `(reservada)` y `select_condition()` devuelve `false` con error
-  `reservada_sin_optimizacion`. No se aplica ninguna optimización en esta línea base.
+- **`OPT_1` (build `ACTIVE_BUILD_PROFILE = "OPT_1"`):** `VegetacionYRocas` se genera con 4
+  `MultiMeshInstance3D` (`MultiMesh_Tronco` 10, `MultiMesh_CopaBase` 10, `MultiMesh_CopaAlta` 10,
+  `MultiMesh_Roca` 8) compartiendo mallas, materiales y transformadas originales; cada lote tiene
+  `custom_aabb` explícita ajustada a la unión real de sus instancias transformadas y
+  `cast_shadow = ON`. El perfil está predeterminado en el selector; `BASELINE` no está disponible
+  (`baseline_no_disponible_en_build_optimizado`) y `OPT_2` aparece reservada
+  (`reservada_sin_optimizacion`). `ObjectTestDiagnostics.verify_optimization_state()` comprueba
+  4 lotes, 38 instancias, 18 props, 10 árboles, 8 rocas, 4 materiales, ausencia de
+  `MeshInstance3D`, AABB finitas/coincidentes con la unión transformada y 38 mallas con sombra.
+- **`OPT_2` (build `ACTIVE_BUILD_PROFILE = "OPT_2"`):** acumula `OPT_1` y aplica
+  `SHADOW_DISABLED_PARTS = ["CopaAlta", "Roca"]`: los lotes `MultiMesh_CopaAlta` (10) y
+  `MultiMesh_Roca` (8) usan `cast_shadow = OFF`, mientras `MultiMesh_Tronco` (10) y
+  `MultiMesh_CopaBase` (10) conservan `cast_shadow = ON`. `DirectionalLight3D` (`shadow_enabled =
+  true`, `light_energy = 1.15`) y el resto de la iluminación global no se modifican. En este build
+  `BASELINE` (`baseline_no_disponible_en_build_optimizado`) y `OPT_1` (`opt1_no_disponible_en_build_opt2`)
+  no están disponibles; `OPT_2` está predeterminada y verificada. La verificación estructural exige
+  20 mallas con sombra / 18 sin sombra, 2 lotes con sombra / 2 sin sombra y el estado exacto
+  ON/OFF por lote. El metadato `gta_shadow_disabled_parts` en `VegetacionYRocas` registra las
+  partes desactivadas.
 
 ### 3.4 Configuración experimental de V-Sync / FPS
 
@@ -211,7 +230,11 @@ inventario cerrado durante el benchmark.
   `invalid_reason`, `render_scale`, `render_scale_requested`, `render_scale_effective`,
   `render_method`, `viewport_width`, `viewport_height`, `internal_width`, `internal_height`,
   `pixel_reduction_verified`, `scenario`, `scenario_name`, `project_version`, `engine_version`,
-  `commit`, `build_branch`, `vsync_requested`, `vsync_effective`, `fps_limit`,
+  `commit`, `build_branch`, `build_profile`, `optimization_config`, `vegetation_render_mode`,
+  `scene_multimesh_batches`, `scene_multimesh_instances`, `scene_logical_meshes`,
+  `shadow_casting_meshes`, `shadow_disabled_meshes`, `shadow_casting_batches`,
+  `shadow_disabled_batches`, `directional_light_shadow_enabled`, `vsync_requested`,
+  `vsync_effective`, `fps_limit`,
   `fps_limit_requested`, `fps_limit_effective`, `charger_status`, `thermal_state`,
   `camera_pos_x`, `camera_pos_y`, `camera_pos_z`, `camera_rot_x`, `camera_rot_y`, `camera_rot_z`,
   `camera_fov`, `warmup_s`, `pause_s`, `user_agent`, `pair_key`, `object_test_target`,
@@ -242,9 +265,14 @@ analizador excluye cualquier fila con `source` sintético o `is_synthetic` verda
   4.8; `OS.get_power_state` no está disponible). La declaración manual siempre prevalece.
 - **Estado térmico:** siempre declarado por el operador (`no_declarado`, `normal`, `tibio`,
   `caliente`); se fija al iniciar la ejecución y se copia a todas las filas.
-- **Commit/rama:** nativo lee `git rev-parse HEAD` / `git rev-parse --abbrev-ref HEAD`; si git no
-  está disponible usa `recursos/config/gta_s8_build_info.json`. En Web siempre usa ese JSON,
-  porque el build exportado no ejecuta procesos externos.
+- **Commit/rama/perfil:** nativo lee `git rev-parse HEAD` / `git rev-parse --abbrev-ref HEAD`; si
+  git no está disponible usa `recursos/config/gta_s8_build_info.json`. En Web siempre usa ese JSON
+  (que en `OPT_1`/`OPT_2` incluye el campo `profile`), porque el build exportado no ejecuta
+  procesos externos. La configuración efectiva de la escena se lee en caliente al preparar cada
+  réplica (`scene_multimesh_batches`, `scene_multimesh_instances`, `scene_logical_meshes`,
+  sombras activas/desactivadas por malla lógica y por lote, y
+  `directional_light_shadow_enabled`) y se registra en `optimization_config` y en las columnas
+  correspondientes de detalle y resumen.
 - **Versión de motor:** `Engine.get_version_info().string` (por ejemplo
   `4.8-stable (official)`); versión de proyecto desde `application/config/version` (`0.3.0-dev`).
 
@@ -356,7 +384,11 @@ Comando:
 Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_performance_benchmark.gd
 ```
 
-Resultado real: **236 PASS, 0 FAIL**, salida `0`, sin `SCRIPT ERROR`. Cubre:
+Resultado real en la línea base: **236 PASS, 0 FAIL**; tras `OPT_1` (commit
+`ceb4ecf1e487c353e6a33386d16def7ff4f00ca4`): **272 PASS, 0 FAIL**; tras `OPT_2` (commit
+`8075a2aaedd8329baca671b079016bea54bfadd9`): **278 PASS, 0 FAIL**; salida `0`, sin `SCRIPT ERROR`.
+La suite es consciente del perfil activo (`ACTIVE_BUILD_PROFILE`) y valida las expectativas
+correspondientes a `OPT_1` o `OPT_2`. Cubre:
 
 - monitor: FPS efectivo `frames/tiempo real`, frame medio = suma/frames, min/max/p95, muestras,
   huecos > 2 s, `N/A` en headless y monitores no disponibles, ausencia de `FileAccess`/`DirAccess`;
@@ -365,13 +397,19 @@ Resultado real: **236 PASS, 0 FAIL**, salida `0`, sin `SCRIPT ERROR`. Cubre:
   alimentación, nombres de V-Sync;
 - integración: snapshot/restauración de escenario, condición física, inventario, `WorldItemState`,
   contador de drops, pose/jugador/cámara, HUD, bloqueo de entrada y `Engine.max_fps`; carga de
-  `e02`; estado inicial `100/70/75/0`; inventario vacío y mundo limpio; pose fija; `OPT_1/OPT_2`
-  no ejecutables; `PIXEL_TEST` verificado (tamaño de textura, `disable_3d` del viewport raíz,
-  cámara espejo activa, `World3D` compartido, fallo controlado si no se reduce y recuperación);
-  `OBJECT_TEST` (18 props, 38 mallas, 10 árboles, 8 rocas, 4 materiales, 38 sombras, 0
-  colisiones/scripts/interactables, `ArbustosMultiMesh` 16 instancias, `MontanasEstilizadas` 6
+  `e02`; estado inicial `100/70/75/0`; inventario vacío y mundo limpio; pose fija; selector y
+  disponibilidad por perfil (BASELINE no disponible en builds optimizados; la otra condición OPT
+  no disponible/reservada según build; condición activa ejecutable y verificada); estructura
+  MultiMesh (4 lotes,
+  conteos 10/10/10/8, mallas compartidas, AABB explícitas válidas y no vacías, metadatos de
+  partes, sombras ON/OFF por perfil y `DirectionalLight3D.shadow_enabled=true`); `PIXEL_TEST`
+  verificado (tamaño de textura, `disable_3d` del viewport raíz, cámara espejo activa, `World3D`
+  compartido, fallo controlado si no se reduce y recuperación); `OBJECT_TEST` (18 props, 38
+  mallas lógicas/instancias, 10 árboles, 8 rocas, 4 materiales, sombras 38/0 o 20/18 según perfil,
+  0 colisiones/scripts/interactables, `ArbustosMultiMesh` 16 instancias, `MontanasEstilizadas` 6
   mallas, solo `VegetacionYRocas` oculto, otros grupos/terreno/carretera/WorldItems/colisiones
-  intactos, restauración exacta); protocolo corto acelerado con 2 réplicas (sin escribir CSV
+  intactos, restauración exacta y retorno a la condición activa del build); protocolo corto
+  acelerado con 2 réplicas (sin escribir CSV
   durante la réplica, guardado de ambos archivos, FPS efectivo, `N/A` en headless, recuperación
   total); interrupción en réplica con intento inválido + reintento `attempt=2` conservando datos;
   cancelación con datos parciales; cancelación desde `READY` sin datos; controles táctiles
@@ -406,7 +444,7 @@ Resultados reales en la rama `feature/gta-s8-performance` tras los cambios:
 | `test_fase3_inventario.gd` | 110/110 PASS, fallos 0 |
 | `test_fase3_supervivencia.gd` | 58/58 PASS, fallos 0 |
 | `test_fase3_integracion.gd` | 182/182 PASS, fallos 0 |
-| `test_performance_benchmark.gd` | 236/236 PASS, fallos 0 |
+| `test_performance_benchmark.gd` (línea base / OPT_1 / OPT_2) | 236/236 · 272/272 · 278/278 PASS, fallos 0 |
 | `test_analyze_performance.py` + `test_process_gpx.py` | 13/13 + 4/4 OK |
 
 Todas las suites GDScript se ejecutaron con `--headless --path . --script res://tests/<suite>.gd`.
@@ -441,7 +479,16 @@ de una sola réplica corta y **no** sustituyen el protocolo académico de 5 × 3
 - La alimentación en Web depende de `navigator.getBattery()` (puede no existir/requerir contexto
   seguro); en nativo solo declaración manual.
 - El commit en Web proviene del JSON de build; si se exporta sin actualizar ese archivo, el hash
-  registrado no corresponderá al código exportado. Por eso el flujo de cierre actualiza
-  `recursos/config/gta_s8_build_info.json` tras el commit de línea base y antes de exportar.
+  registrado no corresponderá al código exportado. Por eso cada build (`BASELINE`, `OPT_1`,
+  `OPT_2`) tiene un commit de código propio seguido de un commit de metadatos que actualiza
+  `recursos/config/gta_s8_build_info.json` (`commit`, `profile`, `note`, `built_at`) antes de
+  exportar. El `commit` registrado es el del código de optimización; el build se exporta desde el
+  commit de metadatos posterior (el único cambio adicional es ese JSON). Los manifiestos en
+  `docs/*/manifest.json` y el informe técnico documentan ambos hashes.
+- En Godot headless la lectura del buffer `MultiMesh` puede devolver 0 transformadas
+  (`get_instance_transform()` identidad); la verificación estructural y las pruebas usan
+  `gta_instance_transforms` como copia lógica solo cuando el buffer está vacío, mientras que una
+  sonda nativa con render real confirmó que el buffer GPU conserva las 38 transformadas exactas
+  de la línea base.
 - No se ejecutó el Debugger/Profiler de Godot durante las réplicas ni se validó el build en un
   navegador real en esta fase.

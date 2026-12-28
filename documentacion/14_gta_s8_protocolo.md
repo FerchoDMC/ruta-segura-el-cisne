@@ -1,10 +1,13 @@
 # 14 — Protocolo experimental GTA S8 / Performance Profiling
 
-**Fecha:** 2026-12-27  
+**Fecha:** 2026-12-28 (protocolo base 2026-12-27; actualizado con `OPT_1` y `OPT_2`)  
 **Rama:** `feature/gta-s8-performance`  
 **Commit base:** `adbd4ce100fde1f05935ba910f7e910b32f16a42` (`feature/v0.3.0-survival-inventory`)  
 **Versión del proyecto:** `0.3.0-dev` (etiqueta HUD `v0.3.0-dev`)  
-**Motor:** Godot `4.8.stable`, renderizador `Compatibility`, exportación Web Debug monohilo
+**Motor:** Godot `4.8.stable`, renderizador `Compatibility`, exportación Web Debug monohilo  
+**Commit de build BASELINE publicado:** `fdf75b5cc5dc5748690b5a553ace219780d5624c`  
+**Commit de origen OPT_1:** `ceb4ecf1e487c353e6a33386d16def7ff4f00ca4`  
+**Commit de origen OPT_2:** `8075a2aaedd8329baca671b079016bea54bfadd9`
 
 > **Alcance y trazabilidad de la versión.** Esta línea experimental deriva de la escena GPE S8
 > (`e01 → lnk_01 → e02`) pero incorpora las mecánicas de inventario y supervivencia de la Fase 3
@@ -17,12 +20,13 @@
 
 ## 1. Objetivo
 
-Obtener una línea base reproducible de rendimiento del prototipo antes de aplicar cualquier
-optimización (`OPT_1` / `OPT_2` quedan reservadas y **no** se implementan en esta fase):
+Obtener una línea base reproducible de rendimiento del prototipo y compararla con dos
+optimizaciones gráficas acumulativas ya implementadas en builds separados (`OPT_1` y `OPT_2`):
 
 1. medir FPS efectivos, tiempo de fotograma real, `process_ms`, `physics_ms`, draw calls,
    primitivas, objetos renderizados y memoria en un escenario fijo (`e02`);
-2. comparar tres condiciones ejecutables —`BASELINE`, `PIXEL_TEST` y `OBJECT_TEST`— desde un
+2. comparar las condiciones ejecutables —`BASELINE` (build sin optimizaciones), `OPT_1`
+   (MultiMesh), `OPT_2` (MultiMesh + sombras selectivas), `PIXEL_TEST` y `OBJECT_TEST`— desde un
    estado inicial idéntico;
 3. exportar CSV detallado por muestra y CSV de resumen por réplica, con metadatos suficientes para
    auditar cada ejecución;
@@ -43,10 +47,10 @@ no resultados académicos finales.
 | :--- | :--- |
 | Rama de trabajo | Solo `feature/gta-s8-performance`, creada desde `adbd4ce…`; nunca desde `main` |
 | `main`, `origin/main`, `origin/master`, rama de supervivencia | Sin merge, rebase, reset destructivo, force push ni push |
-| `docs/`, `build/web/`, `geodata/` | Sin modificar; la publicación estable `v0.2.1` no se toca |
+| `docs/`, `build/web/`, `geodata/` | `geodata/` sin modificar; la raíz `docs/index.*` de la línea base se conserva intacta y se añaden copias publicadas en `docs/baseline/`, `docs/opt1/` y `docs/opt2/` |
 | Renderizador / motor | Godot `4.8.stable`, `Compatibility`, Web Debug monohilo; sin cambios de motor |
-| Mecánicas de juego normal | Inventario, supervivencia y controles intactos; el benchmark solo bloquea entrada mientras está activo y restaura todo al salir |
-| `OPT_1` / `OPT_2` | Listadas en el selector como reservadas; no ejecutables (`reservada_sin_optimizacion`) |
+| Mecánicas de juego normal | Inventario, supervivencia, física, resolución y controles intactos; el benchmark solo bloquea entrada mientras está activo y restaura todo al salir |
+| `OPT_1` / `OPT_2` | Implementadas de forma acumulativa e independiente; cada build ejecuta solo su propio perfil y registra `build_profile` y `optimization_config` en el CSV |
 | Mediciones | No se inventan datos; los CSV reales provienen del benchmark o de corridas locales etiquetadas como diagnóstico |
 | Pruebas móviles/XR | No se presentan como Meta Quest ni como dispositivo físico |
 
@@ -107,9 +111,17 @@ no se altera si no se invoca el benchmark.
 | :--- | :--- | :--- | :--- |
 | `BASELINE` | Escena `e02` normal en el viewport raíz `Compatibility` | `1.0` / `1.0` | Estado inicial en cada réplica; display original al salir |
 | `PIXEL_TEST` | Render 3D en `SubViewport` a media resolución interna con cámara espejo en el mismo `World3D`, mostrado con `TextureRect` bilineal a pantalla completa; HUD 2D a resolución completa; viewport raíz con `disable_3d = true` para evitar render 3D duplicado | `0.5` / verificada contra textura real (`640×360` para viewport `1280×720`) | SubViewport y `TextureRect` liberados; cámara original y `disable_3d` restaurados |
-| `OBJECT_TEST` | Igual que `BASELINE` (misma resolución y escala) pero con `visible = false` únicamente en el nodo raíz `ScenarioGenerator/VegetacionYRocas` (10 árboles + 8 rocas; 38 mallas visuales) | `1.0` / `1.0` | Se guarda y restaura el valor `visible` original del nodo |
-| `OPT_1` | Reservada; **no implementada** | — | No ejecutable |
-| `OPT_2` | Reservada; **no implementada** | — | No ejecutable |
+| `OBJECT_TEST` | Igual que `BASELINE` (misma resolución y escala) pero con `visible = false` únicamente en el nodo raíz `ScenarioGenerator/VegetacionYRocas` (10 árboles + 8 rocas; 38 instancias lógicas: 4 lotes MultiMesh en builds optimizados) | `1.0` / `1.0` | Se guarda y restaura el valor `visible` original del nodo |
+| `OPT_1` | `VegetacionYRocas` agrupada en 4 `MultiMeshInstance3D` (`Tronco` 10, `CopaBase` 10, `CopaAlta` 10, `Roca` 8): mismas mallas, materiales, transformadas y sombras que `BASELINE`; sin cambios de iluminación global | `1.0` / `1.0` | No aplica (escena optimizada por build; `BASELINE` no disponible en este build) |
+| `OPT_2` | Acumula `OPT_1` y desactiva `cast_shadow` solo en los lotes `CopaAlta` (10) y `Roca` (8); `Tronco` (10) y `CopaBase` (10) conservan sombra; `DirectionalLight3D` sin cambios | `1.0` / `1.0` | No aplica (escena optimizada por build; `BASELINE` y `OPT_1` no disponibles en este build) |
+
+> **Separación de builds.** `BASELINE`, `OPT_1` y `OPT_2` son tres builds Web distintos del mismo
+> protocolo. Cada build compila `ACTIVE_BUILD_PROFILE` e impide seleccionar una condición que no
+> corresponda a su escena: en `OPT_1` `BASELINE` no está disponible
+> (`baseline_no_disponible_en_build_optimizado`) y `OPT_2` queda reservada; en `OPT_2` `BASELINE`
+> y `OPT_1` no están disponibles (`opt1_no_disponible_en_build_opt2`). Así ninguna escena
+> optimizada puede etiquetarse como `BASELINE` y cada fila CSV registra el perfil y la configuración
+> efectiva reales.
 
 Cada cambio de condición parte de estado reproducible y de la misma pose. Si `PIXEL_TEST` no
 supera la verificación obligatoria (tamaño real de textura reducido, cámara espejo activa, cámara
@@ -217,7 +229,11 @@ rendered_objects, memory_mb, render_scale, viewport_width, viewport_height
 Metadatos adicionales incluyen: `attempt`, `valid`, `invalid_reason`,
 `render_scale_requested`, `render_scale_effective`, `render_method`, `internal_width`,
 `internal_height`, `pixel_reduction_verified`, `scenario`, `scenario_name`,
-`project_version`, `engine_version`, `commit`, `build_branch`, `vsync_requested`,
+`project_version`, `engine_version`, `commit`, `build_branch`, `build_profile`,
+`optimization_config`, `vegetation_render_mode`, `scene_multimesh_batches`,
+`scene_multimesh_instances`, `scene_logical_meshes`, `shadow_casting_meshes`,
+`shadow_disabled_meshes`, `shadow_casting_batches`, `shadow_disabled_batches`,
+`directional_light_shadow_enabled`, `vsync_requested`,
 `vsync_effective`, `fps_limit`, `fps_limit_requested`, `fps_limit_effective`,
 `charger_status`, `thermal_state`, `camera_pos_x/y/z`, `camera_rot_x/y/z`, `camera_fov`,
 `warmup_s`, `pause_s`, `user_agent`, `pair_key`, `object_test_target`,
@@ -240,7 +256,20 @@ en `scripts/performance/benchmark_csv.gd` y en `15_gta_s8_instrumentacion.md`.
   El **estado térmico** siempre es declarado por el operador en el selector (`No declarado`,
   `Normal`, `Tibio`, `Caliente`).
 - **Commit del build:** en nativo se consulta `git rev-parse HEAD`; en Web el build no ejecuta
-  git, por lo que se usa `recursos/config/gta_s8_build_info.json` con el commit de la línea base.
+  git, por lo que se usa `recursos/config/gta_s8_build_info.json` con el commit de origen y el
+  `profile` del build (`BASELINE` no lo incluye por ser anterior; `OPT_1`/`OPT_2` sí). El CSV Web
+  registra `commit` y `build_profile` del JSON, más la configuración efectiva de la escena leída
+  en ejecución (`optimization_config` y columnas `scene_*`/`shadow_*`). Un manifiesto
+  `manifest.json` en cada carpeta publicada documenta también commit de origen y configuración
+  efectiva.
+- **Columnas de configuración efectiva:** en builds `OPT_1`/`OPT_2` el CSV incluye
+  `build_profile`, `optimization_config`, `vegetation_render_mode`, `scene_multimesh_batches`,
+  `scene_multimesh_instances`, `scene_logical_meshes`, `shadow_casting_meshes`,
+  `shadow_disabled_meshes`, `shadow_casting_batches`, `shadow_disabled_batches` y
+  `directional_light_shadow_enabled`. `optimization_config` tiene el formato
+  `profile=<perfil>;vegetation=multimesh;batches=4;instances=38;logical_meshes=38;shadow_on_meshes=<n>;shadow_off_meshes=<n>;shadow_on_batches=<n>;shadow_off_batches=<n>;directional_light_shadow=true`.
+  El build `BASELINE` publicado es anterior a estas columnas; su configuración efectiva se
+  documenta en `docs/baseline/manifest.json` e informe técnico.
 
 ---
 
@@ -273,8 +302,12 @@ También puede ejecutarse con `F5` desde el editor (sin profiler conectado duran
 
 1. En el juego normal, pulsar **F8** o el botón táctil **Benchmark** (arriba a la derecha) para
    abrir el modo experimental. El panel carga `e02` y pasa a `READY`.
-2. Elegir la **condición** en el selector (`BASELINE`, `PIXEL_TEST`, `OBJECT_TEST`). Si se elige
-   `OPT_1`/`OPT_2`, el botón Iniciar queda deshabilitado (reservadas).
+2. Elegir la **condición** en el selector. En el build `BASELINE` están disponibles `BASELINE`,
+   `PIXEL_TEST` y `OBJECT_TEST` (`OPT_1`/`OPT_2` aparecen como reservadas). En el build `OPT_1`
+   están disponibles `OPT_1`, `PIXEL_TEST` y `OBJECT_TEST` (`BASELINE` no disponible; `OPT_2`
+   reservada). En el build `OPT_2` están disponibles `OPT_2`, `PIXEL_TEST` y `OBJECT_TEST`
+   (`BASELINE` y `OPT_1` no disponibles). Si se elige una condición no ejecutable, el botón
+   Iniciar queda deshabilitado y se muestra el motivo.
 3. Declarar **estado térmico** y **alimentación eléctrica** (en Web, la opción Auto usa
    `navigator.getBattery()` cuando está disponible).
 4. Pulsar **Iniciar benchmark [F9]** o el botón táctil. El panel muestra `Calentamiento`, luego
@@ -292,12 +325,21 @@ en el panel. Durante `WARMUP`/`PAUSE`/`REPLICA`, `F8` no oculta el panel ni canc
 
 ### 10.3 Ejecución en navegador (build Web Debug local)
 
-El build local de esta línea base se genera en `build/gta-s8-baseline/` (ignorado por Git) con el
-preset `Web` monohilo (`thread_support=false`, `extensions_support=false`, salida
-`build/gta-s8-baseline/index.html`). Para servirlo localmente:
+Los builds Web Debug monohilo (`thread_support=false`, `extensions_support=false`) se exportan con
+el preset `Web` a `build/gta-s8-baseline/`, `build/gta-s8-opt1/` y `build/gta-s8-opt2/` (carpetas
+ignoradas por Git) y se publican en GitHub Pages:
+
+- raíz y `docs/baseline/`: `https://ferchodmc.github.io/ruta-segura-el-cisne/` y
+  `https://ferchodmc.github.io/ruta-segura-el-cisne/baseline/` (línea base; `docs/index.html`
+  raíz permanece intacto)
+- `docs/opt1/`: `https://ferchodmc.github.io/ruta-segura-el-cisne/opt1/`
+- `docs/opt2/`: `https://ferchodmc.github.io/ruta-segura-el-cisne/opt2/`
+
+Cada carpeta publicada incluye un `manifest.json` con commit de origen, fecha de build y
+configuración efectiva. Para servir un build localmente:
 
 ```powershell
-py -m http.server 8000 --directory build/gta-s8-baseline
+py -m http.server 8000 --directory build/gta-s8-opt2
 ```
 
 Abrir `http://localhost:8000/index.html` en un navegador de escritorio con WebGL2 (no se abrió un
@@ -340,12 +382,15 @@ excluyen y se listan en `excluidos.csv`.
   El CSV debe llevar `render_method=subviewport_3d_half_res_bilinear`,
   `internal_width/height=640/360`, `pixel_reduction_verified=true`.
 - **OBJECT_TEST:** seleccionar `OBJECT_TEST`; el panel indica que se oculta solo
-  `VegetacionYRocas` (10 árboles + 8 rocas, 38 `MeshInstance3D`). Verificar en pantalla que
+  `VegetacionYRocas` (10 árboles + 8 rocas; 38 mallas lógicas: 38 `MeshInstance3D` en el build
+  `BASELINE` o 4 lotes MultiMesh con 38 instancias en `OPT_1`/`OPT_2`). Verificar en pantalla que
   árboles/rocas desaparecen pero el terreno, la carretera, los arbustos (`ArbustosMultiMesh`), las
   montañas (`MontanasEstilizadas`), la estación y los objetos interactivos siguen presentes. El CSV
   debe llevar `object_test_target=VegetacionYRocas`, `object_test_hidden_props=18`,
-  `object_test_hidden_meshes=38`, `render_scale=1.0`. Al volver a `BASELINE` o salir del benchmark,
-  la vegetación debe reaparecer exactamente.
+  `object_test_hidden_meshes=38`, `render_scale=1.0`; en builds optimizados las columnas
+  `shadow_casting_meshes`/`shadow_disabled_meshes` reflejan el perfil (38/0 en `OPT_1`, 20/18 en
+  `OPT_2`). Al volver a la condición activa del build o salir del benchmark, la vegetación debe
+  reaparecer exactamente.
 
 ---
 
@@ -353,7 +398,9 @@ excluyen y se listan en `excluidos.csv`.
 
 - No se ejecutaron mediciones académicas definitivas (5 × 30 s por condición) en esta fase; los
   valores de la sonda nativa son solo verificación técnica local y no deben usarse como resultados
-  finales.
+  finales. **Los FPS/rendimiento de `OPT_1` y `OPT_2` frente a `BASELINE` están pendientes de
+  medición manual por el estudiante.** No se afirma ninguna mejora numérica de rendimiento sin CSV
+  reales.
 - No hay validación física en Android, iOS, Meta Quest 2/3 ni WebXR inmersivo; el build Web local
   no se abrió en un navegador real durante esta validación.
 - El navegador y WebXR pueden imponer V-Sync/FPS y limits de pestaña; `vsync_effective` en Web es

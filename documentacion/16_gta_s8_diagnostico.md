@@ -1,10 +1,10 @@
 # 16 — Diagnóstico GTA S8 y línea base pre-optimización
 
-**Fecha:** 2026-12-27  
+**Fecha:** 2026-12-28 (diagnóstico base 2026-12-27; ampliado con `OPT_1` y `OPT_2`)  
 **Rama:** `feature/gta-s8-performance`  
 **Commit base de partida:** `adbd4ce100fde1f05935ba910f7e910b32f16a42`  
 **Versión experimental:** `0.3.0-dev` (GPE S8 + inventario/supervivencia de Fase 3)  
-**Estado de optimizaciones:** ninguna aplicada; `OPT_1` y `OPT_2` reservadas
+**Estado de optimizaciones:** `OPT_1` (MultiMesh) y `OPT_2` (MultiMesh + sombras selectivas) implementadas en commits independientes y publicadas como builds Web Debug separados; mediciones de FPS pendientes
 
 > **Naturaleza de los datos de este documento.** La sonda nativa de la sección 5 es una
 > verificación técnica local de una sola réplica corta y acelerada, no una medición académica
@@ -144,7 +144,7 @@ Lectura correcta de esta sonda:
 
 | Verificación | Resultado real |
 | :--- | :--- |
-| `tests/test_performance_benchmark.gd` (headless) | 236 PASS, 0 FAIL, salida 0 |
+| `tests/test_performance_benchmark.gd` (headless, línea base / OPT_1 / OPT_2) | 236/236 · 272/272 · 278/278 PASS, 0 FAIL, salida 0 |
 | `tests/test_fase1_godot.gd` | 24/24 PASS |
 | `tests/test_fisica_hotfix11.gd` | 24/24 PASS |
 | `tests/test_fase3_inventario.gd` | 110/110 PASS |
@@ -153,21 +153,90 @@ Lectura correcta de esta sonda:
 | `tests/test_analyze_performance.py` | 13/13 OK |
 | `tests/test_process_gpx.py` | 4/4 OK |
 | Importación headless `--import --quit` | Sin errores; solo avisos preexistentes de UID duplicado `docs/`–`build/web/` |
-| `git diff --name-only -- docs geodata` | Vacío (sin cambios) |
+| `git diff --name-only -- docs geodata` | `geodata/` vacío (sin cambios); `docs/` solo con los artefactos publicados `baseline/`, `opt1/`, `opt2/` y manifiestos (raíz `docs/index.*` intacta) |
 
 ### 4.3 Commits, línea base y build local
 
-- **Commit de instrumentación/línea base:** el commit de esta rama que contiene la
-  instrumentación, pruebas y documentación `14`–`16` se registra en
-  `recursos/config/gta_s8_build_info.json` y en el reporte de cierre. El análisis académico debe
-  citar el hash completo de ese commit (no solo el nombre de la rama).
-- **Archivo de build:** `recursos/config/gta_s8_build_info.json` guarda `commit`, `branch` y fecha
-  UTC del build para que el CSV exportado en Web registre el hash real; en nativo el benchmark
-  consulta `git` en caliente y también puede usar el JSON como respaldo.
-- **Build Web Debug local:** se exporta con el preset `Web` monohilo a
-  `build/gta-s8-baseline/` mediante `--export-debug "Web" "build/gta-s8-baseline/index.html"`.
-  Esa carpeta está ignorada por Git (`.gitignore`) y **no** se copia a `docs/` ni a `build/web/`.
-  La exportación y verificación de artefactos se reportan en la entrega de cierre.
+- **Commit de instrumentación/línea base:** `fdf75b5cc5dc5748690b5a553ace219780d5624c`
+  (línea base sin optimizaciones, publicada en `3d6f80cb8ba9837ab86324a8411d337dba1c3d0e`); el
+  build Web BASELINE registra ese hash. El análisis académico debe citar el hash completo del
+  commit de cada build (no solo el nombre de la rama).
+- **Commits de optimización:**
+  - `OPT_1`: `ceb4ecf1e487c353e6a33386d16def7ff4f00ca4` (`perf(render): batch repeated vegetation
+    and rocks with MultiMesh`), metadatos de build en
+    `f09b8ba8725b9304c756254d07c3964092af9a12` (`built_at=2026-12-28T02:22:41Z`).
+  - `OPT_2`: `8075a2aaedd8329baca671b079016bea54bfadd9` (`perf(render): optimize secondary object
+    shadow casting`), metadatos de build en
+    `582b4ace247fb08f5df15991a8193993852520e5` (`built_at=2026-12-28T02:25:18Z`).
+  - Publicación de artefactos: `5d917a57014632cf7fda8f67b52496471979dfd8`
+    (`chore(deploy): publish GTA S8 OPT_1 and OPT_2 Web builds`).
+- **Archivo de build:** `recursos/config/gta_s8_build_info.json` guarda `commit`, `branch`,
+  `profile`, `note` y fecha UTC del build para que el CSV exportado en Web registre el hash y el
+  perfil reales; en nativo el benchmark consulta `git` en caliente y también puede usar el JSON
+  como respaldo.
+- **Builds Web Debug:** se exportan con el preset `Web` monohilo a `build/gta-s8-baseline/`
+  (histórico), `build/gta-s8-opt1/` y `build/gta-s8-opt2/` (carpetas ignoradas por Git) y se
+  publican en `docs/baseline/`, `docs/opt1/` y `docs/opt2/` con manifiestos `manifest.json`; la
+  página raíz `docs/index.*` de la línea base permanece intacta y funcional. URLs verificadas
+  (HTTP 200 y SHA-256 remoto de `index.pck` igual al local): raíz, `baseline/`, `opt1/`, `opt2/`.
+
+### 4.4 Implementación y verificación de `OPT_1` y `OPT_2`
+
+#### `OPT_1` — MultiMesh para `VegetacionYRocas`
+
+- **Qué cambia:** las 38 `MeshInstance3D` de los 18 props (10 árboles × 3 partes: `Tronco`,
+  `CopaBase`, `CopaAlta`; 8 rocas × 1 parte: `Roca`) se generan como 4 nodos
+  `MultiMeshInstance3D` bajo `VegetacionYRocas`: `MultiMesh_Tronco` (10 instancias),
+  `MultiMesh_CopaBase` (10), `MultiMesh_CopaAlta` (10), `MultiMesh_Roca` (8). Se comparten las
+  mallas, materiales y transformadas originales; no se eliminan props lógicos ni colisiones,
+  scripts o interactables (el grupo no tenía ninguno).
+- **AABB y culling:** cada lote fija `MultiMesh.custom_aabb` explícita a la unión exacta de los
+  vértices de su malla transformados por cada instancia, finita y no vacía, para que el frustum
+  culling del motor no recorte el lote. `ObjectTestDiagnostics.verify_optimization_state()`
+  comprueba los 4 lotes, 38 instancias, 18 props, 10/8 árboles/rocas, 4 materiales, ausencia de
+  `MeshInstance3D`, AABB válida y coincidente con la unión transformada real.
+- **Equivalencia con `BASELINE`:** sonda no-headless con render OpenGL (`opengl3`,
+  `640×360`) comparando los 38 registros de malla/transformada/sombra de la línea base y `OPT_1`:
+  descriptores de malla idénticos, diferencia máxima de transformada `0.0`, `cast_shadow`
+  idéntico, 0 discrepancias. (En headless el `MultiMesh.buffer` puede venir vacío y
+  `get_instance_transform()` devolver identidad; la verificación usa la copia lógica
+  `gta_instance_transforms` solo en ese caso, mientras que la sonda con render confirmó el buffer
+  real.)
+- **Metadatos:** `gta_generation_mode="multimesh"`, `gta_prop_count=18`,
+  `gta_tree_count=10`, `gta_rock_count=8`, `gta_logical_mesh_count=38`,
+  `gta_multimesh_batch_count=4`, `gta_shadow_disabled_parts=[]`; cada lote guarda `gta_part`,
+  `gta_prop_type`, `gta_instance_count` y `gta_instance_transforms`.
+- **Configuración efectiva:** 38 mallas lógicas en 4 lotes; sombras 38/38 mallas activas (4/0
+  lotes); `DirectionalLight3D` sin cambios (`shadow_enabled=true`, `light_energy=1.15`).
+
+#### `OPT_2` — Sombras selectivas sobre `OPT_1`
+
+- **Qué cambia:** se añade `SHADOW_DISABLED_PARTS: Array[String] = ["CopaAlta", "Roca"]` en
+  `scripts/procedural/scenario_generator.gd`. Al crear los lotes MultiMesh,
+  `MultiMesh_CopaAlta` (10 instancias) y `MultiMesh_Roca` (8) reciben
+  `cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF`; `MultiMesh_Tronco` (10) y
+  `MultiMesh_CopaBase` (10) conservan `SHADOW_CASTING_SETTING_ON`. No se cambia
+  `DirectionalLight3D` (`shadow_enabled`, energía, ángulo, distancia), ni la resolución,
+  física, jugador, inventario o supervivencia, ni la geometría/transformadas de `OPT_1`.
+- **Razón de la selección:** se conservan las sombras del tronco y de la copa inferior (base del
+  árbol) por su aporte a la profundidad y al contacto con el suelo; se desactivan las sombras de
+  las copas superiores y de las rocas (18 mallas lógicas / 2 lotes), reduciendo el coste de la
+  pasada de sombras sin eliminar todas las sombras de la vegetación. El efecto real en FPS debe
+  medirse; no se afirma una mejora numérica sin mediciones.
+- **Verificación estructural:** `verify_optimization_state(scene, "OPT_2")` exige 4 lotes, 38
+  instancias, AABB correctas, 20 mallas con sombra / 18 sin sombra, 2 lotes con sombra / 2 sin
+  sombra, estado exacto por lote (`Tronco`/`CopaBase` ON; `CopaAlta`/`Roca` OFF) y metadato
+  `gta_shadow_disabled_parts=["CopaAlta","Roca"]`. Sonda no-headless contra `BASELINE`: los 38
+  descriptores de malla y transformadas siguen siendo idénticos; exactamente 18 cambios de
+  `cast_shadow` (`1 → 0`): 10 `CylinderMesh` (`CopaAlta`, 1.6 m de altura) y 8 `SphereMesh`
+  (`Roca`); `OPT_1 → OPT_2` difiere exactamente en esas 18 sombras y en ninguna malla/transformada.
+- **Separación de condiciones:** el build `OPT_2` compila `ACTIVE_BUILD_PROFILE="OPT_2"`; en el
+  selector `BASELINE` no está disponible (`baseline_no_disponible_en_build_optimizado`) y `OPT_1`
+  tampoco (`opt1_no_disponible_en_build_opt2`), por lo que no puede etiquetarse una escena con
+  sombras `OPT_2` como `OPT_1` ni `BASELINE`. El CSV registra `build_profile=OPT_2` y
+  `optimization_config` con `shadow_on_meshes=20;shadow_off_meshes=18;shadow_on_batches=2;shadow_off_batches=2;directional_light_shadow=true`.
+- **Configuración efectiva:** 38 mallas lógicas en 4 lotes; sombras 20 mallas activas / 18
+  desactivadas (2/2 lotes); `DirectionalLight3D` sin cambios.
 
 ---
 
@@ -240,8 +309,9 @@ hipótesis anteriores son guía para la siguiente iteración de medición/diagn�
 | Android / iOS físico | Pendiente | Sin dispositivo físico |
 | WebXR inmersivo Meta Quest 2/3 | Pendiente | Sin visor físico; no se afirma nada sobre rendimiento XR |
 | Perfilado Godot (Debugger/Profiler) por condición | Pendiente | Guía en sección 5; no ejecutado durante réplicas |
-| Implementación de `OPT_1` / `OPT_2` | No autorizada en esta fase | Condiciones reservadas, sin cambios de optimización |
-| Publicación en `docs/` / `build/web/` / push / merge | No realizado | Requiere revisión y autorización posterior |
+| Implementación de `OPT_1` / `OPT_2` | Implementadas y verificadas estructuralmente | 4 lotes MultiMesh; sombras selectivas `CopaAlta`/`Roca` OFF; sin cambios de iluminación global/resolución/física/jugador |
+| Medición de FPS `BASELINE` vs `OPT_1` vs `OPT_2` | Pendiente (manual) | Requiere protocolo 5 × 30 s por build/condición; el informe técnico no declara mejoras numéricas |
+| Publicación en `docs/` / push | Realizado en la rama `feature/gta-s8-performance` | `docs/baseline/`, `docs/opt1/`, `docs/opt2/` con manifiestos; sin merge ni force push; página raíz intacta |
 | Sensor térmico / alimentación automática nativa | No disponible | Estado térmico declarado por operador; alimentación manual o `N/A` |
 
 ### Criterios de cierre para la siguiente fase
@@ -254,5 +324,7 @@ hipótesis anteriores son guía para la siguiente iteración de medición/diagn�
    existan réplicas inválidas o sintéticas.
 3. No mezclar versiones (`v0.2.1` vs `0.3.0-dev`), dispositivos, navegadores o resoluciones no
    documentadas; etiquetar cualquier medición exploratoria como tal.
-4. Antes de implementar `OPT_1`/`OPT_2`, conservar esta línea base (`BASELINE`, `PIXEL_TEST`,
-   `OBJECT_TEST`) y comparar contra ella usando el mismo protocolo y estado reproducible.
+4. Conservar la línea base publicada (`docs/baseline/`, commit `fdf75b5…`) y comparar cada build
+   (`OPT_1` en `docs/opt1/`, commit `ceb4ecf…`; `OPT_2` en `docs/opt2/`, commit `8075a2a…`)
+   contra ella usando el mismo protocolo, resolución y dispositivo; verificar en cada CSV
+   `build_profile` y `optimization_config` antes de aceptar una ejecución.
