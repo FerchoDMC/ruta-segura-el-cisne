@@ -75,6 +75,24 @@ func _vector_approx(a: Vector3, b: Vector3, epsilon: float = 0.05) -> bool:
 	return a.distance_to(b) <= epsilon
 
 
+func _active_profile() -> String:
+	return PerformanceBenchmark.ACTIVE_BUILD_PROFILE
+
+
+func _expected_shadow_counts() -> Dictionary:
+	if _active_profile() == "OPT_2":
+		return {
+			"on_meshes": 20, "off_meshes": 18,
+			"on_batches": 2, "off_batches": 2,
+			"disabled_parts": ["CopaAlta", "Roca"],
+		}
+	return {
+		"on_meshes": 38, "off_meshes": 0,
+		"on_batches": 4, "off_batches": 0,
+		"disabled_parts": [],
+	}
+
+
 func _test_monitor_unitario() -> void:
 	print("--- Monitor: FPS efectivo, frame real, p95, gaps y N/A ---")
 	var monitor := PerformanceMonitor.new()
@@ -197,8 +215,14 @@ func _test_csv_y_metadatos() -> void:
 	_assert(PerformanceBenchmark.DEFAULT_REPLICA_COUNT == 5, "Protocolo: 5 replicas por defecto")
 	_assert(PerformanceBenchmark.DEFAULT_PAUSE_S == 5.0, "Protocolo: pausa documentada 5 s")
 	_assert(PerformanceBenchmark.DEFAULT_SAMPLE_INTERVAL_S == 1.0, "Protocolo: muestreo cada 1 s")
-	_assert(PerformanceBenchmark.ACTIVE_BUILD_PROFILE == "OPT_1", "Build activo identificado como OPT_1")
-	_assert(not PerformanceBenchmark.RESERVED_CONDITIONS.has("OPT_1") and PerformanceBenchmark.RESERVED_CONDITIONS.has("OPT_2"), "OPT_1 ejecutable; OPT_2 reservada en build OPT_1")
+	var build_profile: String = _active_profile()
+	_assert(build_profile == "OPT_1" or build_profile == "OPT_2", "Build activo identificado como perfil optimizado (OPT_1/OPT_2)")
+	if build_profile == "OPT_2":
+		_assert(not PerformanceBenchmark.RESERVED_CONDITIONS.has("OPT_2"), "OPT_2 ejecutable sin reservas en build OPT_2")
+		_assert(PerformanceBenchmark.UNAVAILABLE_CONDITIONS.has("OPT_1"), "OPT_1 bloqueada en build OPT_2 (evita etiqueta con sombras OPT_2)")
+		_assert(str(PerformanceBenchmark.UNAVAILABLE_CONDITIONS.get("OPT_1", "")).contains("opt1_no_disponible"), "Motivo explicito para OPT_1 no disponible en build OPT_2")
+	else:
+		_assert(not PerformanceBenchmark.RESERVED_CONDITIONS.has("OPT_1") and PerformanceBenchmark.RESERVED_CONDITIONS.has("OPT_2"), "OPT_1 ejecutable; OPT_2 reservada en build OPT_1")
 	_assert(PerformanceBenchmark.UNAVAILABLE_CONDITIONS.has("BASELINE"), "BASELINE bloqueada en build con optimizaciones activas")
 	_assert(str(PerformanceBenchmark.UNAVAILABLE_CONDITIONS.get("BASELINE", "")).contains("baseline_no_disponible"), "Motivo explicito para BASELINE no disponible")
 	var optimization_columns: Array[String] = [
@@ -235,7 +259,7 @@ func _test_csv_y_metadatos() -> void:
 	_assert(str(meta.get("project_version", "")) == "0.3.0-dev", "Metadatos: version de proyecto registrada")
 	_assert(str(meta.get("engine_version", "")).contains("4.8"), "Metadatos: version de motor registrada")
 	_assert(not str(meta.get("commit", "")).is_empty(), "Metadatos: commit registrado (git o unknown)")
-	_assert(str(meta.get("build_info_profile", "")) == "OPT_1", "Metadatos: perfil OPT_1 registrado en build_info")
+	_assert(str(meta.get("build_info_profile", "")) == _active_profile(), "Metadatos: perfil activo registrado en build_info (%s)" % _active_profile())
 	_assert(not str(meta.get("device", "")).is_empty(), "Metadatos: dispositivo registrado")
 	_assert(BenchmarkMetadata.resolve_power_status("auto", "") == "N/A", "Alimentacion: auto nativo = N/A (sin OS.get_power_state)")
 	_assert(BenchmarkMetadata.resolve_power_status("ac", "") == "ac", "Alimentacion: declaracion manual soportada")
@@ -353,17 +377,26 @@ func _test_integracion_principal() -> void:
 	_assert(bench.state == PerformanceBenchmark.STATE_READY, "Entrada benchmark: estado READY")
 	_assert(str(main.current_scenario_dict.get("id", "")) == "e02", "Entrada benchmark: escenario fijo e02 cargado")
 	_assert(bool(main.last_spawn_resolution.get("ok", false)), "Entrada benchmark: e02 con spawn seguro")
-	_assert(bench.is_condition_ready() and bench.selected_condition == "OPT_1", "Entrada benchmark: OPT_1 lista por defecto en build OPT_1")
+	var expected_shadow: Dictionary = _expected_shadow_counts()
+	var build_profile: String = _active_profile()
+	_assert(bench.is_condition_ready() and bench.selected_condition == build_profile, "Entrada benchmark: perfil activo %s listo por defecto" % build_profile)
 	_assert(bench.overlay.condition_option.item_count == 5, "Selector: 5 condiciones listadas")
 	_assert(bench.overlay.condition_option.is_item_disabled(0), "Selector: BASELINE deshabilitada en build optimizado")
-	_assert(not bench.overlay.condition_option.is_item_disabled(3), "Selector: OPT_1 habilitada")
-	_assert(bench.overlay.condition_option.is_item_disabled(4), "Selector: OPT_2 reservada/deshabilitada")
+	var active_opt_index: int = 3 if build_profile == "OPT_1" else 4
+	var other_opt_index: int = 4 if build_profile == "OPT_1" else 3
+	_assert(not bench.overlay.condition_option.is_item_disabled(active_opt_index), "Selector: condicion del perfil activo habilitada")
+	_assert(bench.overlay.condition_option.is_item_disabled(other_opt_index), "Selector: otra condicion OPT deshabilitada (no disponible/reservada)")
 	var entry_info: Dictionary = bench.get_condition_render_info()
-	_assert(str(entry_info.get("build_profile", "")) == "OPT_1", "Config efectiva: perfil OPT_1 en condicion OPT_1")
-	_assert(str(entry_info.get("optimization_config", "")).contains("profile=OPT_1;vegetation=multimesh;batches=4;instances=38"), "Config efectiva OPT_1 registra 4 lotes / 38 instancias")
-	_assert(int(entry_info.get("scene_multimesh_batches", 0)) == 4 and int(entry_info.get("scene_multimesh_instances", 0)) == 38, "Config efectiva OPT_1: conteos MultiMesh reales")
-	_assert(int(entry_info.get("shadow_casting_meshes", 0)) == 38 and int(entry_info.get("shadow_disabled_meshes", 0)) == 0, "Config efectiva OPT_1: 38 mallas con sombra, 0 sin sombra")
-	_assert(bool(entry_info.get("directional_light_shadow_enabled", false)), "Config efectiva OPT_1: luz direccional conserva shadow_enabled=true")
+	_assert(str(entry_info.get("build_profile", "")) == build_profile, "Config efectiva: perfil %s en condicion activa" % build_profile)
+	var expected_config: String = "profile=%s;vegetation=multimesh;batches=4;instances=38;logical_meshes=38;shadow_on_meshes=%d;shadow_off_meshes=%d;shadow_on_batches=%d;shadow_off_batches=%d;directional_light_shadow=true" % [
+		build_profile, int(expected_shadow["on_meshes"]), int(expected_shadow["off_meshes"]),
+		int(expected_shadow["on_batches"]), int(expected_shadow["off_batches"]),
+	]
+	_assert(str(entry_info.get("optimization_config", "")) == expected_config, "Config efectiva %s registra lotes, instancias y sombras exactas" % build_profile)
+	_assert(int(entry_info.get("scene_multimesh_batches", 0)) == 4 and int(entry_info.get("scene_multimesh_instances", 0)) == 38, "Config efectiva: conteos MultiMesh reales 4 lotes / 38 instancias")
+	_assert(int(entry_info.get("shadow_casting_meshes", 0)) == int(expected_shadow["on_meshes"]) and int(entry_info.get("shadow_disabled_meshes", 0)) == int(expected_shadow["off_meshes"]), "Config efectiva: mallas con/sin sombra %d/%d" % [int(expected_shadow["on_meshes"]), int(expected_shadow["off_meshes"])])
+	_assert(int(entry_info.get("shadow_casting_batches", 0)) == int(expected_shadow["on_batches"]) and int(entry_info.get("shadow_disabled_batches", 0)) == int(expected_shadow["off_batches"]), "Config efectiva: lotes con/sin sombra %d/%d" % [int(expected_shadow["on_batches"]), int(expected_shadow["off_batches"])])
+	_assert(bool(entry_info.get("directional_light_shadow_enabled", false)), "Config efectiva: luz direccional conserva shadow_enabled=true")
 	_assert(main.experimental_input_locked, "Entrada benchmark: entrada de juego bloqueada")
 	_assert(not player.locomotion_enabled and not player.is_processing_unhandled_input(), "Entrada benchmark: jugador estatico sin entrada")
 	_assert(not main.hud.is_inventory_open(), "Entrada benchmark: inventario oculto para no tapar HUD experimental")
@@ -392,37 +425,43 @@ func _test_integracion_principal() -> void:
 	main._unhandled_input(toggle_key)
 	_assert(not main.hud.is_inventory_open(), "Bloqueo: _unhandled_input de Main ignora teclas de juego")
 
-	# Build OPT_1: BASELINE no disponible (evita etiquetar escena optimizada como baseline); OPT_2 reservada.
-	_assert(await bench.select_condition("BASELINE") == false and not bench.is_condition_ready(), "OPT_1 build: BASELINE no ejecutable")
+	# Build optimizado: BASELINE no disponible (evita etiquetar escena optimizada como baseline).
+	_assert(await bench.select_condition("BASELINE") == false and not bench.is_condition_ready(), "Build optimizado: BASELINE no ejecutable")
 	_assert(bench.get_condition_error().contains("baseline_no_disponible"), "BASELINE: motivo baseline_no_disponible_en_build_optimizado")
 	_assert(bench.overlay.start_button.disabled, "BASELINE: boton iniciar deshabilitado")
-	_assert(not (await bench.select_condition("OPT_2")) and not bench.is_condition_ready(), "OPT_2: listada pero no ejecutable (reservada en build OPT_1)")
-	_assert(bench.get_condition_error().contains("reservada"), "OPT_2: motivo reservada_sin_optimizacion")
-	_assert(bench.overlay.start_button.disabled, "OPT_2: boton iniciar deshabilitado")
-	_assert(await bench.select_condition("OPT_1") and bench.is_condition_ready(), "OPT_1: condicion ejecutable y verificada")
-	var opt1_verification: Dictionary = ObjectTestDiagnostics.verify_optimization_state(main.scenario_generator, "OPT_1")
-	_assert(bool(opt1_verification.get("ok", false)), "OPT_1: verificacion estructural MultiMesh correcta (%s)" % str(opt1_verification.get("reason", "")))
-	_assert(int(opt1_verification.get("multimesh_batches", 0)) == 4 and int(opt1_verification.get("multimesh_instances", 0)) == 38, "OPT_1: 4 lotes MultiMesh y 38 instancias")
-	_assert(int(opt1_verification.get("shadow_casting_meshes", 0)) == 38 and int(opt1_verification.get("shadow_disabled_meshes", 0)) == 0, "OPT_1: todas las mallas conservan proyeccion de sombra")
-	_assert(not bench.overlay.start_button.disabled, "OPT_1: boton iniciar habilitado")
+	if build_profile == "OPT_2":
+		_assert(not (await bench.select_condition("OPT_1")) and not bench.is_condition_ready(), "OPT_1: listada pero no ejecutable en build OPT_2")
+		_assert(bench.get_condition_error().contains("opt1_no_disponible"), "OPT_1 en build OPT_2: motivo opt1_no_disponible_en_build_opt2")
+		_assert(bench.overlay.start_button.disabled, "OPT_1 en build OPT_2: boton iniciar deshabilitado")
+	else:
+		_assert(not (await bench.select_condition("OPT_2")) and not bench.is_condition_ready(), "OPT_2: listada pero no ejecutable (reservada en build OPT_1)")
+		_assert(bench.get_condition_error().contains("reservada"), "OPT_2: motivo reservada_sin_optimizacion")
+		_assert(bench.overlay.start_button.disabled, "OPT_2: boton iniciar deshabilitado")
+	_assert(await bench.select_condition(build_profile) and bench.is_condition_ready(), "%s: condicion ejecutable y verificada" % build_profile)
+	var active_verification: Dictionary = ObjectTestDiagnostics.verify_optimization_state(main.scenario_generator, build_profile)
+	_assert(bool(active_verification.get("ok", false)), "%s: verificacion estructural MultiMesh/sombras correcta (%s)" % [build_profile, str(active_verification.get("reason", ""))])
+	_assert(int(active_verification.get("multimesh_batches", 0)) == 4 and int(active_verification.get("multimesh_instances", 0)) == 38, "%s: 4 lotes MultiMesh y 38 instancias" % build_profile)
+	_assert(int(active_verification.get("shadow_casting_meshes", 0)) == int(expected_shadow["on_meshes"]) and int(active_verification.get("shadow_disabled_meshes", 0)) == int(expected_shadow["off_meshes"]), "%s: mallas con/sin sombra %d/%d" % [build_profile, int(expected_shadow["on_meshes"]), int(expected_shadow["off_meshes"])])
+	_assert(not bench.overlay.start_button.disabled, "%s: boton iniciar habilitado" % build_profile)
 
-	# Estructura MultiMesh de OPT_1: 4 lotes por geometria/material, sin MeshInstance3D sueltos.
-	var opt1_veg := main.scenario_generator.get_node_or_null("VegetacionYRocas") as Node3D
-	_assert(opt1_veg != null and opt1_veg.get_meta("gta_generation_mode", "") == "multimesh", "OPT_1: VegetacionYRocas en modo multimesh")
-	_assert(opt1_veg != null and opt1_veg.get_child_count() == 4, "OPT_1: VegetacionYRocas tiene 4 lotes MultiMesh")
-	_assert(_count_nodes_of_class(opt1_veg, "MeshInstance3D") == 0, "OPT_1: no quedan MeshInstance3D sueltos en VegetacionYRocas")
-	_assert(_count_nodes_of_class(opt1_veg, "MultiMeshInstance3D") == 4, "OPT_1: 4 nodos MultiMeshInstance3D")
+	# Estructura MultiMesh: 4 lotes por geometria/material, sin MeshInstance3D sueltos.
+	var veg_mesh_root := main.scenario_generator.get_node_or_null("VegetacionYRocas") as Node3D
+	_assert(veg_mesh_root != null and veg_mesh_root.get_meta("gta_generation_mode", "") == "multimesh", "OPT_1/OPT_2: VegetacionYRocas en modo multimesh")
+	_assert(veg_mesh_root != null and veg_mesh_root.get_child_count() == 4, "OPT_1/OPT_2: VegetacionYRocas tiene 4 lotes MultiMesh")
+	_assert(_count_nodes_of_class(veg_mesh_root, "MeshInstance3D") == 0, "OPT_1/OPT_2: no quedan MeshInstance3D sueltos en VegetacionYRocas")
+	_assert(_count_nodes_of_class(veg_mesh_root, "MultiMeshInstance3D") == 4, "OPT_1/OPT_2: 4 nodos MultiMeshInstance3D")
 	var expected_batches := {
 		"MultiMesh_Tronco": 10, "MultiMesh_CopaBase": 10,
 		"MultiMesh_CopaAlta": 10, "MultiMesh_Roca": 8,
 	}
+	var disabled_parts: Array = expected_shadow["disabled_parts"]
 	var batch_names_ok: bool = true
 	var batch_counts_ok: bool = true
 	var batch_aabb_ok: bool = true
 	var batch_shadow_ok: bool = true
 	var batch_mesh_ok: bool = true
-	for child in opt1_veg.get_children():
-		_assert(child is MultiMeshInstance3D, "OPT_1: lote %s es MultiMeshInstance3D" % str(child.name))
+	for child in veg_mesh_root.get_children():
+		_assert(child is MultiMeshInstance3D, "OPT_1/OPT_2: lote %s es MultiMeshInstance3D" % str(child.name))
 		var mmi := child as MultiMeshInstance3D
 		var batch_name: String = str(mmi.name)
 		if not expected_batches.has(batch_name):
@@ -436,13 +475,22 @@ func _test_integracion_principal() -> void:
 		var mm_aabb: AABB = mmi.multimesh.custom_aabb
 		if not mm_aabb.position.is_finite() or not mm_aabb.size.is_finite() or mm_aabb.size.x <= 0.0 or mm_aabb.size.y <= 0.0 or mm_aabb.size.z <= 0.0:
 			batch_aabb_ok = false
-		if mmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+		var part_label: String = str(mmi.get_meta("gta_part", ""))
+		var expected_shadow_setting: int = (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if disabled_parts.has(part_label)
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		)
+		if mmi.cast_shadow != expected_shadow_setting:
 			batch_shadow_ok = false
-	_assert(batch_names_ok, "OPT_1: lotes Tronco/CopaBase/CopaAlta/Roca presentes")
-	_assert(batch_counts_ok, "OPT_1: conteos por lote 10/10/10/8")
-	_assert(batch_mesh_ok, "OPT_1: cada lote conserva su malla compartida")
-	_assert(batch_aabb_ok, "OPT_1: cada lote tiene AABB explicita valida y no vacia")
-	_assert(batch_shadow_ok, "OPT_1: los 4 lotes tienen cast_shadow=ON")
+	_assert(batch_names_ok, "OPT_1/OPT_2: lotes Tronco/CopaBase/CopaAlta/Roca presentes")
+	_assert(batch_counts_ok, "OPT_1/OPT_2: conteos por lote 10/10/10/8")
+	_assert(batch_mesh_ok, "OPT_1/OPT_2: cada lote conserva su malla compartida")
+	_assert(batch_aabb_ok, "OPT_1/OPT_2: cada lote tiene AABB explicita valida y no vacia")
+	_assert(batch_shadow_ok, "Sombra selectiva correcta (OPT_2: CopaAlta/Roca OFF, Tronco/CopaBase ON; OPT_1: todos ON)")
+	if build_profile == "OPT_2":
+		_assert(veg_mesh_root.get_meta("gta_shadow_disabled_parts", []) == ["CopaAlta", "Roca"], "OPT_2: metadatos de partes con sombra desactivada")
+	var sun := main.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	_assert(sun != null and sun.shadow_enabled, "Iluminacion global: DirectionalLight3D mantiene shadow_enabled=true sin cambios")
 
 	# PIXEL_TEST: SubViewport 3D a media resolucion verificado.
 	var pixel_ok: bool = await bench.select_condition("PIXEL_TEST")
@@ -489,7 +537,7 @@ func _test_integracion_principal() -> void:
 	_assert(int(selection.get("hidden_meshes", 0)) == 38, "OBJECT_TEST: 38 MeshInstance3D (10*3 + 8*1)")
 	_assert(int(selection.get("tree_count", 0)) == 10 and int(selection.get("rock_count", 0)) == 8, "OBJECT_TEST: conteo 10 arboles y 8 rocas")
 	_assert(int(selection.get("material_count", 0)) == 4, "OBJECT_TEST: 4 materiales (Mat_Trunk, Mat_Leaves1, Mat_Leaves2, Mat_Rock)")
-	_assert(int(selection.get("cast_shadow_on_meshes", 0)) == 38, "OBJECT_TEST: 38 mallas con sombras activadas")
+	_assert(int(selection.get("cast_shadow_on_meshes", 0)) == int(expected_shadow["on_meshes"]) and int(selection.get("shadow_disabled_meshes", 0)) == int(expected_shadow["off_meshes"]), "OBJECT_TEST: %d mallas con sombra y %d sin sombra segun perfil" % [int(expected_shadow["on_meshes"]), int(expected_shadow["off_meshes"])])
 	_assert(int(selection.get("collision_nodes", 0)) == 0 and int(selection.get("script_nodes", 0)) == 0 and int(selection.get("interactable_nodes", 0)) == 0, "OBJECT_TEST: grupo sin colisiones, scripts ni interactables")
 	var diag: Dictionary = ObjectTestDiagnostics.diagnose(main.scenario_generator)
 	var diag_groups: Dictionary = diag.get("groups", {})
@@ -519,13 +567,13 @@ func _test_integracion_principal() -> void:
 	_assert(world_items_after.size() > 0, "OBJECT_TEST: e02 conserva WorldItems")
 	_assert(colliders_after == colliders_before and colliders_before > 0, "OBJECT_TEST: colisiones del escenario intactas")
 
-	# Restaurar OPT_1 restaura visibilidad exacta sin reetiquetar como BASELINE.
-	var restore_ok: bool = await bench.select_condition("OPT_1")
-	_assert(restore_ok and veg.visible, "OBJECT_TEST: restaurar OPT_1 vuelve a mostrar VegetacionYRocas")
-	_assert(_vector_approx(player.global_transform.origin, baseline_pose_transform.origin, 0.01) and _vector_approx(player.window_camera.transform.origin, baseline_camera_transform.origin, 0.01), "OPT_1: pose y camara identicas tras cambiar condiciones")
-	_assert(is_equal_approx(cond.stamina, 100.0) and cond.inventory.get_occupied_count() == 0, "OPT_1: estado inicial reproducible restablecido tras condiciones")
+	# Restaurar el perfil activo restaura visibilidad exacta sin reetiquetar como BASELINE.
+	var restore_ok: bool = await bench.select_condition(build_profile)
+	_assert(restore_ok and veg.visible, "OBJECT_TEST: restaurar %s vuelve a mostrar VegetacionYRocas" % build_profile)
+	_assert(_vector_approx(player.global_transform.origin, baseline_pose_transform.origin, 0.01) and _vector_approx(player.window_camera.transform.origin, baseline_camera_transform.origin, 0.01), "%s: pose y camara identicas tras cambiar condiciones" % build_profile)
+	_assert(is_equal_approx(cond.stamina, 100.0) and cond.inventory.get_occupied_count() == 0, "%s: estado inicial reproducible restablecido tras condiciones" % build_profile)
 
-	# Ejecutar protocolo corto OPT_1 (calentamiento + 2 replicas + pausa).
+	# Ejecutar protocolo corto del perfil activo (calentamiento + 2 replicas + pausa).
 	var test_dir: String = bench.export_directory
 	_assert(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(test_dir)), "CSV: directorio de salida aun no existe antes de medir")
 	_assert(Engine.max_fps == 144, "V-Sync/FPS: limite original 144 antes de iniciar")
@@ -557,11 +605,16 @@ func _test_integracion_principal() -> void:
 	var prev_replica: int = 0
 	var rows_ok: bool = true
 	for row in bench.summary_rows:
-		if str(row.get("condition", "")) != "OPT_1" or int(row.get("attempt", 0)) != 1:
+		if str(row.get("condition", "")) != build_profile or int(row.get("attempt", 0)) != 1:
 			rows_ok = false
-		if str(row.get("build_profile", "")) != "OPT_1":
+		if str(row.get("build_profile", "")) != build_profile:
 			rows_ok = false
-		if not str(row.get("optimization_config", "")).contains("profile=OPT_1;vegetation=multimesh;batches=4;instances=38"):
+		if not str(row.get("optimization_config", "")).contains(
+			"profile=%s;vegetation=multimesh;batches=4;instances=38;logical_meshes=38;shadow_on_meshes=%d;shadow_off_meshes=%d;shadow_on_batches=%d;shadow_off_batches=%d" % [
+				build_profile, int(expected_shadow["on_meshes"]), int(expected_shadow["off_meshes"]),
+				int(expected_shadow["on_batches"]), int(expected_shadow["off_batches"]),
+			]
+		):
 			rows_ok = false
 		if str(row.get("vegetation_render_mode", "")) != "multimesh":
 			rows_ok = false
@@ -569,9 +622,11 @@ func _test_integracion_principal() -> void:
 			rows_ok = false
 		if int(row.get("scene_logical_meshes", 0)) != 38:
 			rows_ok = false
-		if int(row.get("shadow_casting_meshes", 0)) != 38 or int(row.get("shadow_disabled_meshes", 0)) != 0:
+		if int(row.get("shadow_casting_meshes", 0)) != int(expected_shadow["on_meshes"]) or int(row.get("shadow_disabled_meshes", 0)) != int(expected_shadow["off_meshes"]):
 			rows_ok = false
-		if int(row.get("shadow_casting_batches", 0)) != 4 or int(row.get("shadow_disabled_batches", 0)) != 0:
+		if int(row.get("shadow_casting_batches", 0)) != int(expected_shadow["on_batches"]) or int(row.get("shadow_disabled_batches", 0)) != int(expected_shadow["off_batches"]):
+			rows_ok = false
+		if not bool(row.get("directional_light_shadow_enabled", false)):
 			rows_ok = false
 		if str(row.get("scenario", "")) != "e02" or str(row.get("scenario_name", "")) != PerformanceBenchmark.SCENARIO_NAME:
 			rows_ok = false
@@ -611,9 +666,10 @@ func _test_integracion_principal() -> void:
 	_assert(prev_replica == 2 and prev_timestamp != "", "Resumen: replicas 1 y 2 registradas en orden")
 
 	var detail_row: Dictionary = bench.detail_rows[0]
-	_assert(str(detail_row.get("condition", "")) == "OPT_1" and int(detail_row.get("replica", 0)) >= 1, "Detalle: fila con condicion y replica")
-	_assert(str(detail_row.get("build_profile", "")) == "OPT_1" and str(detail_row.get("vegetation_render_mode", "")) == "multimesh", "Detalle: perfil y modo de vegetacion en fila CSV")
+	_assert(str(detail_row.get("condition", "")) == build_profile and int(detail_row.get("replica", 0)) >= 1, "Detalle: fila con condicion y replica")
+	_assert(str(detail_row.get("build_profile", "")) == build_profile and str(detail_row.get("vegetation_render_mode", "")) == "multimesh", "Detalle: perfil y modo de vegetacion en fila CSV")
 	_assert(int(detail_row.get("scene_multimesh_batches", 0)) == 4 and int(detail_row.get("scene_multimesh_instances", 0)) == 38, "Detalle: conteos MultiMesh en fila CSV")
+	_assert(int(detail_row.get("shadow_casting_meshes", 0)) == int(expected_shadow["on_meshes"]) and int(detail_row.get("shadow_disabled_meshes", 0)) == int(expected_shadow["off_meshes"]), "Detalle: conteo de sombras del perfil en fila CSV")
 	_assert(str(detail_row.get("draw_calls", "")) == "N/A" and str(detail_row.get("primitives", "")) == "N/A", "Detalle: metricas de render no disponibles = N/A")
 	_assert(not str(detail_row.get("camera_pos_x", "")).is_empty() and not str(detail_row.get("camera_rot_y", "")).is_empty(), "Detalle: posicion y orientacion de camara registradas")
 	var detail_header: PackedStringArray = bench.last_detail_csv.split("\n")[0].split(",")

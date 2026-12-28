@@ -27,10 +27,11 @@ const CONDITION_NAMES := [
 ]
 ## Perfil de optimizacion compilado en este build. Evita etiquetar como
 ## BASELINE una escena que ya contiene MultiMesh u otras optimizaciones activas.
-const ACTIVE_BUILD_PROFILE := "OPT_1"
-const RESERVED_CONDITIONS: Dictionary = {"OPT_2": true}
+const ACTIVE_BUILD_PROFILE := "OPT_2"
+const RESERVED_CONDITIONS: Dictionary = {}
 const UNAVAILABLE_CONDITIONS: Dictionary = {
 	"BASELINE": "baseline_no_disponible_en_build_optimizado",
+	"OPT_1": "opt1_no_disponible_en_build_opt2",
 }
 const CONDITION_BASELINE := "BASELINE"
 const CONDITION_PIXEL_TEST := "PIXEL_TEST"
@@ -867,6 +868,10 @@ func _apply_condition(condition_name: String) -> void:
 			_apply_optimization_metadata(_condition_render_info)
 			_condition_ready = true
 		CONDITION_OPT_1:
+			if ACTIVE_BUILD_PROFILE != "OPT_1":
+				_condition_error = "opt1_no_disponible_en_build_opt2"
+				_update_overlay_config_text()
+				return
 			var opt1_check: Dictionary = ObjectTestDiagnostics.verify_optimization_state(
 				main.scenario_generator, "OPT_1"
 			)

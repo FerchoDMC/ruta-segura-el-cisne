@@ -1,8 +1,8 @@
 {
     "branch": "feature/gta-s8-performance",
     "version": "0.3.0-dev",
-    "profile": "OPT_1",
-    "note": "OPT_1: VegetacionYRocas agrupada en 4 MultiMeshInstance3D (10 Tronco, 10 CopaBase, 10 CopaAlta, 8 Roca); sombras originales conservadas; sin cambios de iluminacion global",
+    "profile": "OPT_2",
+    "note": "OPT_2: OPT_1 (4 MultiMeshInstance3D) + sombras selectivas: CopaAlta (10) y Roca (8) con cast_shadow=OFF; Tronco (10) y CopaBase (10) conservan cast_shadow=ON; DirectionalLight3D sin cambios",
     "commit": "ceb4ecf1e487c353e6a33386d16def7ff4f00ca4",
     "built_at": "2026-12-28T02:22:41Z"
 }

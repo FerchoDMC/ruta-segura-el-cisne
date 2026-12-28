@@ -8,6 +8,10 @@ const ARBOL_SCENE := preload("res://escenas/entorno/arbol_low_poly.tscn")
 const ROCA_SCENE := preload("res://escenas/entorno/roca_low_poly.tscn")
 const ESTACION_DESCANSO_SCENE := preload("res://escenas/entorno/estacion_descanso.tscn")
 const ESTACION_HIDRATACION_SCENE := preload("res://escenas/entorno/estacion_hidratacion.tscn")
+## OPT_2: lotes secundarios que dejan de proyectar sombra para reducir el coste
+## del shadow map direccional. Tronco y CopaBase conservan la sombra (contacto y
+## profundidad); CopaAlta y Roca son detalle secundario.
+const SHADOW_DISABLED_PARTS: Array[String] = ["CopaAlta", "Roca"]
 
 @export var generation_seed: int = 20261201
 @export var road_width_m: float = 5.0
@@ -241,6 +245,7 @@ func _place_reusable_vegetation_and_rocks(
 	props_root.set_meta("gta_rock_count", rock_count)
 	props_root.set_meta("gta_logical_mesh_count", logical_mesh_count)
 	props_root.set_meta("gta_multimesh_batch_count", batch_order.size())
+	props_root.set_meta("gta_shadow_disabled_parts", SHADOW_DISABLED_PARTS.duplicate())
 
 	# MultiMeshInstance3D para arbustos low-poly (optimizacion WebGL 2)
 	var bush_mesh := SphereMesh.new()
@@ -376,7 +381,10 @@ func _commit_prop_multi_meshes(
 		mmi.multimesh = mm
 		if batch.get("material_override", null) != null:
 			mmi.material_override = batch["material_override"]
-		mmi.cast_shadow = int(batch["cast_shadow"])
+		var shadow_setting: int = int(batch["cast_shadow"])
+		if SHADOW_DISABLED_PARTS.has(part_label):
+			shadow_setting = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.cast_shadow = shadow_setting
 		mmi.set_meta("gta_prop_type", str(batch["prop_type"]))
 		mmi.set_meta("gta_part", part_label)
 		mmi.set_meta("gta_instance_count", transforms.size())

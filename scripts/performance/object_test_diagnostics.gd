@@ -191,8 +191,11 @@ static func verify_optimization_state(scenario_generator: Node, expected_profile
 			var mmi_shadow := child as MultiMeshInstance3D
 			var part_label: String = str(mmi_shadow.get_meta("gta_part", ""))
 			var should_disable: bool = part_label == "CopaAlta" or part_label == "Roca"
-			var is_disabled: bool = mmi_shadow.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if should_disable != is_disabled:
+			var expected_shadow: int = (
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if should_disable
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			)
+			if mmi_shadow.cast_shadow != expected_shadow:
 				errors.append("sombra_selectiva_%s=%s" % [part_label, str(mmi_shadow.cast_shadow)])
 	else:
 		errors.append("perfil_desconocido:%s" % expected_profile)
