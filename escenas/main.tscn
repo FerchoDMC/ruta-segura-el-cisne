@@ -6,9 +6,9 @@
 [ext_resource type="PackedScene" path="res://escenas/entorno/teleport_portal.tscn" id="4_Portal"]
 [ext_resource type="PackedScene" path="res://escenas/ui/hud_basico.tscn" id="5_Hud"]
 [ext_resource type="Script" uid="uid://dg5i2te72ffiy" path="res://scripts/xr/webxr_manager.gd" id="6_WebXR"]
-[ext_resource type="Script" path="res://scripts/interaccion/interaction_detector.gd" id="7_Detector"]
-[ext_resource type="Script" path="res://scripts/xr/xr_survival_panel.gd" id="8_XrPanel"]
-[ext_resource type="Script" path="res://scripts/performance/performance_benchmark.gd" id="9_Benchmark"]
+[ext_resource type="Script" uid="uid://c6q67s872gdc0" path="res://scripts/interaccion/interaction_detector.gd" id="7_Detector"]
+[ext_resource type="Script" uid="uid://bgkamtw6r6qey" path="res://scripts/xr/xr_survival_panel.gd" id="8_XrPanel"]
+[ext_resource type="Script" uid="uid://dl3yscp5suped" path="res://scripts/performance/performance_benchmark.gd" id="9_Benchmark"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_Andes"]
 sky_top_color = Color(0.24, 0.52, 0.82, 1)
@@ -48,13 +48,13 @@ script = ExtResource("2_ScenGen")
 [node name="WebXRManager" type="Node" parent="." unique_id=1633065225]
 script = ExtResource("6_WebXR")
 
-[node name="InteractionDetector" type="Node" parent="."]
+[node name="InteractionDetector" type="Node" parent="." unique_id=1458586578]
 script = ExtResource("7_Detector")
 
-[node name="ElementosMundo" type="Node3D" parent="."]
+[node name="ElementosMundo" type="Node3D" parent="." unique_id=707746454]
 
-[node name="PanelSupervivenciaXR" type="Node3D" parent="."]
+[node name="PanelSupervivenciaXR" type="Node3D" parent="." unique_id=910728892]
 script = ExtResource("8_XrPanel")
 
-[node name="PerformanceBenchmark" type="Node" parent="."]
+[node name="PerformanceBenchmark" type="Node" parent="." unique_id=979905278]
 script = ExtResource("9_Benchmark")
