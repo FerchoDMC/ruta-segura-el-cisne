@@ -3,6 +3,6 @@
     "version": "0.3.0-dev",
     "profile": "OPT_1",
     "note": "OPT_1: VegetacionYRocas agrupada en 4 MultiMeshInstance3D (10 Tronco, 10 CopaBase, 10 CopaAlta, 8 Roca); sombras originales conservadas; sin cambios de iluminacion global",
-    "commit": "fdf75b5cc5dc5748690b5a553ace219780d5624c",
-    "built_at": "2026-12-27T17:16:00Z"
+    "commit": "ceb4ecf1e487c353e6a33386d16def7ff4f00ca4",
+    "built_at": "2026-12-28T02:22:41Z"
 }
