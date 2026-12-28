@@ -1,0 +1,113 @@
+{
+  "schema": "gta-s8-build-manifest-v1",
+  "condition": "OPT_1",
+  "build_profile": "OPT_1",
+  "branch": "feature/gta-s8-performance",
+  "origin_commit": "ceb4ecf1e487c353e6a33386d16def7ff4f00ca4",
+  "metadata_commit": "f09b8ba8725b9304c756254d07c3964092af9a12",
+  "built_at": "2026-12-28T02:22:41Z",
+  "engine_version": "4.8.stable.official.6b1d9928d",
+  "export": "Web Debug single-thread (variant/thread_support=false)",
+  "entrypoint": "index.html",
+  "source_build_directory": "build/gta-s8-opt1",
+  "conditions_executable": [
+    "OPT_1",
+    "PIXEL_TEST",
+    "OBJECT_TEST"
+  ],
+  "conditions_reserved": [
+    "OPT_2"
+  ],
+  "conditions_unavailable": {
+    "BASELINE": "baseline_no_disponible_en_build_optimizado"
+  },
+  "effective_config": {
+    "vegetation_render_mode": "multimesh",
+    "multimesh_batches": 4,
+    "multimesh_instances": 38,
+    "logical_meshes": 38,
+    "props_total": 18,
+    "trees": 10,
+    "rocks": 8,
+    "materials": 4,
+    "batches": [
+      {
+        "node": "MultiMesh_Tronco",
+        "part": "Tronco",
+        "instances": 10,
+        "cast_shadow": "ON"
+      },
+      {
+        "node": "MultiMesh_CopaBase",
+        "part": "CopaBase",
+        "instances": 10,
+        "cast_shadow": "ON"
+      },
+      {
+        "node": "MultiMesh_CopaAlta",
+        "part": "CopaAlta",
+        "instances": 10,
+        "cast_shadow": "ON"
+      },
+      {
+        "node": "MultiMesh_Roca",
+        "part": "Roca",
+        "instances": 8,
+        "cast_shadow": "ON"
+      }
+    ],
+    "shadow_casting_meshes": 38,
+    "shadow_disabled_meshes": 0,
+    "shadow_casting_batches": 4,
+    "shadow_disabled_batches": 0,
+    "shadow_disabled_parts": [],
+    "directional_light_shadow_enabled": true,
+    "directional_light_energy": 1.15,
+    "global_lighting_changed": false,
+    "resolution_changed": false,
+    "physics_or_player_changed": false
+  },
+  "csv_explicit_optimization_columns": true,
+  "files": {
+    ".nojekyll": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "index.apple-touch-icon.png": {
+      "bytes": 11928,
+      "sha256": "4de9a93ef69d22e5c3640579404e2fdddb14008c73d8120268ab0dcf999afc45"
+    },
+    "index.audio.position.worklet.js": {
+      "bytes": 2968,
+      "sha256": "9563a71ccf01e408b2ca37f5a0c9945a49f03c24971c3c7b88bc0c8f047a74a9"
+    },
+    "index.audio.worklet.js": {
+      "bytes": 7298,
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+    },
+    "index.html": {
+      "bytes": 5452,
+      "sha256": "947c67ec5f6fcec8bb5a4918e0eec5b0fe704492dbc177e4cc85dc552040cbeb"
+    },
+    "index.icon.png": {
+      "bytes": 5687,
+      "sha256": "bf68dd0bf74c96e995192784d2d58b5c5bb9683edba834184048284b5ff634a4"
+    },
+    "index.js": {
+      "bytes": 320194,
+      "sha256": "b7f6d9d0d8611ef2984994cdc0c00b08181c7e36130c4b43e155971efaf49ed5"
+    },
+    "index.pck": {
+      "bytes": 2056268,
+      "sha256": "3f84f04ed54462bfa1ec7935870506087d6399f2f250e74958e9f5b31b9e4324"
+    },
+    "index.png": {
+      "bytes": 21443,
+      "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+    },
+    "index.wasm": {
+      "bytes": 32196286,
+      "sha256": "90945496878119c847d371f731962a3a87e3b226631caaa02d4044b972540932"
+    }
+  }
+}

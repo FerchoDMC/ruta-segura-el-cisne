@@ -1,0 +1,100 @@
+{
+  "schema": "gta-s8-build-manifest-v1",
+  "condition": "BASELINE",
+  "build_profile": "BASELINE",
+  "branch": "feature/gta-s8-performance",
+  "origin_commit": "fdf75b5cc5dc5748690b5a553ace219780d5624c",
+  "published_in_commit": "3d6f80cb8ba9837ab86324a8411d337dba1c3d0e",
+  "built_at": "2026-12-27T17:16:00Z",
+  "engine_version": "4.8.stable.official.6b1d9928d",
+  "export": "Web Debug single-thread (variant/thread_support=false)",
+  "entrypoint": "index.html",
+  "source_build_directory": "build/gta-s8-baseline",
+  "conditions_executable": [
+    "BASELINE",
+    "PIXEL_TEST",
+    "OBJECT_TEST"
+  ],
+  "conditions_reserved": [
+    "OPT_1",
+    "OPT_2"
+  ],
+  "conditions_unavailable": [],
+  "effective_config": {
+    "vegetation_render_mode": "legacy_mesh_instance3d",
+    "multimesh_batches": 0,
+    "multimesh_instances": 0,
+    "logical_meshes": 38,
+    "props_total": 18,
+    "trees": 10,
+    "rocks": 8,
+    "materials": 4,
+    "shadow_casting_meshes": 38,
+    "shadow_disabled_meshes": 0,
+    "shadow_casting_batches": 0,
+    "shadow_disabled_batches": 0,
+    "shadow_disabled_parts": [],
+    "directional_light_shadow_enabled": true,
+    "directional_light_energy": 1.15,
+    "global_lighting_changed": false,
+    "resolution_changed": false,
+    "physics_or_player_changed": false
+  },
+  "csv_explicit_optimization_columns": false,
+  "csv_note": "El build BASELINE es anterior a las columnas build_profile/optimization_config/shadow_*; su configuracion efectiva queda documentada en este manifiesto y en el informe tecnico.",
+  "note": "Copia exacta del artefacto raiz docs/index.* ya publicado; la pagina raiz docs/index.html permanece intacta y funcional.",
+  "files": {
+    ".nojekyll": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "index.apple-touch-icon.png": {
+      "bytes": 11928,
+      "sha256": "4de9a93ef69d22e5c3640579404e2fdddb14008c73d8120268ab0dcf999afc45"
+    },
+    "index.apple-touch-icon.png.import": {
+      "bytes": 1139,
+      "sha256": "25c9bc97891a6ef6d59f691f2d9f6b2e6176f4904376aa98ff2f50d80467d8d0"
+    },
+    "index.audio.position.worklet.js": {
+      "bytes": 2968,
+      "sha256": "9563a71ccf01e408b2ca37f5a0c9945a49f03c24971c3c7b88bc0c8f047a74a9"
+    },
+    "index.audio.worklet.js": {
+      "bytes": 7298,
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+    },
+    "index.html": {
+      "bytes": 5452,
+      "sha256": "34905f60be108f6ff4530b5302df12d70693f944c170d6b71dba824d87028c3c"
+    },
+    "index.icon.png": {
+      "bytes": 5687,
+      "sha256": "bf68dd0bf74c96e995192784d2d58b5c5bb9683edba834184048284b5ff634a4"
+    },
+    "index.icon.png.import": {
+      "bytes": 1104,
+      "sha256": "b87c7133536347b67631f681bbbbceafb2b830e19ec5683b29c974b023463a3b"
+    },
+    "index.js": {
+      "bytes": 320194,
+      "sha256": "b7f6d9d0d8611ef2984994cdc0c00b08181c7e36130c4b43e155971efaf49ed5"
+    },
+    "index.pck": {
+      "bytes": 2040924,
+      "sha256": "5b2ece4b1f869de9297a5843a087f9d006f5bdc265a69b70db1302d84446e51a"
+    },
+    "index.png": {
+      "bytes": 21443,
+      "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+    },
+    "index.png.import": {
+      "bytes": 1089,
+      "sha256": "7af6b94a63c2446bec3f79d2198f827575a1563b7ad401c3410d610fbba16354"
+    },
+    "index.wasm": {
+      "bytes": 32196286,
+      "sha256": "90945496878119c847d371f731962a3a87e3b226631caaa02d4044b972540932"
+    }
+  }
+}
